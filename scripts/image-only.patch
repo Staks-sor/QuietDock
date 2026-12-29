@@ -1,0 +1,190 @@
+diff --git a/Kernarium/Runtime/CMakeLists.txt b/Kernarium/Runtime/CMakeLists.txt
+index 5254df7..e97ed7f 100644
+--- a/Kernarium/Runtime/CMakeLists.txt
++++ b/Kernarium/Runtime/CMakeLists.txt
+@@ -211,7 +211,10 @@ target_link_options(
+ # A Linux guest boots the accepted base archive of its userspace architecture
+ # and the generic per-run /init, carried beside the kernel as uml-darwin
+ # carries them. Android boots its own ramdisk.
+-if(NOT KERNARIUM_RUNTIME_ANDROID_GUEST)
++option(QUIETDOCK_IMAGE_ONLY "Accept only direct EROFS Linux boots" OFF)
++if(QUIETDOCK_IMAGE_ONLY AND NOT KERNARIUM_RUNTIME_ANDROID_GUEST)
++    target_compile_definitions(KernariumRuntime PRIVATE QUIETDOCK_IMAGE_ONLY=1)
++elseif(NOT KERNARIUM_RUNTIME_ANDROID_GUEST)
+     include("${PROJECT_SOURCE_DIR}/tools/rootfs/boot-ramdisk/BootBase.cmake")
+     if(KERNARIUM_RUNTIME_X86_64_GUEST)
+         uml_select_boot_base(x86_64 _kernarium_boot_base)
+diff --git a/Kernarium/Runtime/KernariumRuntime.mm b/Kernarium/Runtime/KernariumRuntime.mm
+index 7a3696b..7f46a53 100644
+--- a/Kernarium/Runtime/KernariumRuntime.mm
++++ b/Kernarium/Runtime/KernariumRuntime.mm
+@@ -147,7 +147,7 @@
+     __asm("section$start$__TEXT$__uml_elf");
+ extern const unsigned char uml_elf_end[]
+     __asm("section$end$__TEXT$__uml_elf");
+-#if !KERNARIUM_RUNTIME_ANDROID_GUEST
++#if !KERNARIUM_RUNTIME_ANDROID_GUEST && !defined(QUIETDOCK_IMAGE_ONLY)
+ /* The accepted aarch64 boot base archive and the generic per-run /init
+  * (tools/rootfs/boot-ramdisk), linked in beside the kernel. */
+ extern const unsigned char uml_boot_base_start[]
+@@ -1620,6 +1620,7 @@ void appendKernelCommandLine(
+         : "fbcon=font:VGA8x16";
+ }
+ 
++#if !defined(QUIETDOCK_IMAGE_ONLY)
+ /* A Linux guest boots the embedded base archive and a segment holding the
+  * generic per-run /init and these parameters: the image read-only beneath an
+  * overlay whose writable layer is a fresh ext4 filesystem on the overlay
+@@ -1711,6 +1712,7 @@ void appendKernelCommandLine(
+     std::filesystem::path path_;
+ };
+ #endif
++#endif
+ 
+ } // namespace
+ 
+@@ -1898,7 +1900,7 @@ void sayBootloaderConsumed()
+ public:
+     RestartableGuest(
+         GuestRequest request,
+-        uml::gpu::InProcessGpuService& gpu,
++        uml::gpu::InProcessGpuService* gpu,
+         std::shared_ptr<uml::virtio::SharedMemoryRegions> sharedMemoryRegions,
+         AppNetwork& network)
+         : request_(std::move(request))
+@@ -1966,8 +1968,8 @@ bool startBoot(unsigned restarts, [[maybe_unused]] bool retry) override
+             /* Ends the old guest's connection, which resets its device and
+              * its renderer, and opens the next one. The hold on the request
+              * gate carries over, which is why the loop waited for it. */
+-            if (restarts != 0)
+-                gpu_.startNextConnection();
++            if (restarts != 0 && gpu_ != nullptr)
++                gpu_->startNextConnection();
+             boot_ = buildBoot();
+             return true;
+         } catch (const std::exception& error) {
+@@ -2059,7 +2061,8 @@ bool runEnd(kernarium::restart::RunEnd& end) override
+     void stopBoot() noexcept override
+     {
+         boot_.reset();
+-        gpu_.stopConnection();
++        if (gpu_ != nullptr)
++            gpu_->stopConnection();
+ #if KERNARIUM_AUTOMATION_HARNESS && !KERNARIUM_RUNTIME_ANDROID_GUEST
+         if (request_.automation != nullptr)
+             request_.automation->stopRelay();
+@@ -2270,9 +2273,10 @@ void booted(unsigned restarts, bool answered) noexcept override
+             arguments.emplace_back("ubd1=" + request_.overlayPath);
+         }
+ #endif
+-        boot->descriptors.append_virtio(arguments,
+-            gpu_.takeConnectionDescriptor(),
+-            uml::gpu::protocol::virtioGpuDeviceId);
++        if (gpu_ != nullptr)
++            boot->descriptors.append_virtio(arguments,
++                gpu_->takeConnectionDescriptor(),
++                uml::gpu::protocol::virtioGpuDeviceId);
+ #if KERNARIUM_RUNTIME_ANDROID_GUEST
+         /* Android's vendor policy labels the battery's sysfs path by its
+          * position among the Virtio devices
+@@ -2574,7 +2578,7 @@ void chooseAndroidBoot(unsigned restarts)
+ 
+     const GuestRequest request_;
+     std::optional<kernarium::translations::Store> translations_;
+-    uml::gpu::InProcessGpuService& gpu_;
++    uml::gpu::InProcessGpuService* gpu_;
+     const std::shared_ptr<uml::virtio::SharedMemoryRegions>
+         sharedMemoryRegions_;
+     AppNetwork& network_;
+@@ -2977,8 +2981,13 @@ int runtimeRun(
+             return status;
+ #else
+         const auto shapes = kernarium::imageboot::shapesOf(boot);
++#if defined(QUIETDOCK_IMAGE_ONLY)
++        constexpr auto acceptedShapes = kernarium::imageboot::imageShape;
++#else
++        constexpr auto acceptedShapes = kernarium::imageboot::linuxRuntimeShapes;
++#endif
+         if (const auto refusal = kernarium::imageboot::refusalFor(
+-                shapes, kernarium::imageboot::linuxRuntimeShapes);
++                shapes, acceptedShapes);
+             !refusal.empty()) {
+             std::fprintf(stderr, "Kernarium: %s\n", refusal.c_str());
+             return -UML_EMULATOR_INVALID_ARGUMENT;
+@@ -3160,28 +3169,37 @@ int runtimeRun(
+             const uml::platform::apple::AutoreleaseScope gpuPool;
+             /* The display outlives the guest: the GPU service keeps the view and
+              * the frame mirror, and hands each boot its own connection. */
+-            uml::gpu::InProcessGpuService gpuService(
+-                uml::gpu::InProcessGpuOptions {
+-                    .displayMode = uml::gpu::DisplayMode::native,
+-                    .width = width,
+-                    .height = height,
+-                    .dotsPerInch = dotsPerInch,
+-                    .nativeView = (__bridge void*)view,
+-                    .autoResizeGuest = boot->auto_resize_guest != 0,
+-                    .refreshRate = grantedRefreshRate,
+-                    .sharedMemoryRegions = sharedMemoryRegions,
+-                    .deviceMemoryLimit = deviceMemoryLimit,
+-                    /* Only the x86-64 product serves ray tracing to its guest. */
+-                    .allowRayTracing = DARWIN_UML_X86_64_USERSPACE_ONLY != 0,
+-                    /* An Android guest orders its graphics work with explicit
+-                     * fences. */
+-                    .parkBusyContexts = KERNARIUM_RUNTIME_ANDROID_GUEST != 0,
+-                    .wideColour = grantedWideColour,
+-                });
++            std::optional<uml::gpu::InProcessGpuService> gpuService;
++#if defined(QUIETDOCK_IMAGE_ONLY)
++            // Server images use the serial console and never need a renderer.
++            constexpr bool provideGpu = false;
++#else
++            constexpr bool provideGpu = true;
++#endif
++            if constexpr (provideGpu) {
++                gpuService.emplace(
++                    uml::gpu::InProcessGpuOptions {
++                        .displayMode = uml::gpu::DisplayMode::native,
++                        .width = width,
++                        .height = height,
++                        .dotsPerInch = dotsPerInch,
++                        .nativeView = (__bridge void*)view,
++                        .autoResizeGuest = boot->auto_resize_guest != 0,
++                        .refreshRate = grantedRefreshRate,
++                        .sharedMemoryRegions = sharedMemoryRegions,
++                        .deviceMemoryLimit = deviceMemoryLimit,
++                        /* Only the x86-64 product serves ray tracing to its guest. */
++                        .allowRayTracing = DARWIN_UML_X86_64_USERSPACE_ONLY != 0,
++                        /* An Android guest orders its graphics work with explicit
++                         * fences. */
++                        .parkBusyContexts = KERNARIUM_RUNTIME_ANDROID_GUEST != 0,
++                        .wideColour = grantedWideColour,
++                    });
++            }
+             /* Discovery of the hardware encoder takes test encodes, so it starts
+              * now and the capability check at each boot finds it done or nearly. */
+             uml::platform::prepareVideoEncodeCapabilities();
+-#if !KERNARIUM_RUNTIME_ANDROID_GUEST
++#if !KERNARIUM_RUNTIME_ANDROID_GUEST && !defined(QUIETDOCK_IMAGE_ONLY)
+             /* The generic Linux boot's initrd, systemd target and automation
+              * payload; an image boot has none of them. */
+             std::optional<RunInitrd> initrd;
+@@ -3230,7 +3248,7 @@ int runtimeRun(
+             /* Every boot's device services end before guest RAM is released. */
+             RestartableGuest guest {
+                 std::move(request),
+-                gpuService,
++                gpuService ? &*gpuService : nullptr,
+                 sharedMemoryRegions,
+                 network};
+ #if KERNARIUM_RUNTIME_ANDROID_GUEST
+@@ -3274,7 +3292,9 @@ int runtimeRun(
+                  * flushes what the last guest left open, a hold is applied to the
+                  * next guest's GPU, and a stop reaches the loop. */
+                 ActiveEmulatorRegistration registration {emulator.get()};
+-                ActiveGpuRegistration gpuRegistration {gpuService};
++                std::optional<ActiveGpuRegistration> gpuRegistration;
++                if (gpuService)
++                    gpuRegistration.emplace(*gpuService);
+                 const VcpuQosForRun qosForRun;
+ #if KERNARIUM_RUNTIME_HARDWARE_INPUT
+                 const ActiveHardwareInputRun hardwareInputRequests;

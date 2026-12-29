@@ -1,0 +1,34 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p Build
+temp=$(mktemp -d "$PWD/Build/image.XXXXXX")
+id=
+cleanup() {
+  if [[ -n $id ]]; then docker rm "$id" >/dev/null || true; fi
+  rm -rf "$temp"
+}
+trap cleanup EXIT
+docker build --platform linux/arm64 --target tools -t quietdock-tools:local guest
+docker build --platform linux/arm64 -t quietdock-guest:local guest
+id=$(docker create --platform linux/arm64 quietdock-guest:local /bin/true)
+docker export "$id" | docker run --rm -i --platform linux/arm64 -v "$temp:/out" quietdock-tools:local bash -ec '
+  mkdir /rootfs
+  tar -xpf - --numeric-owner -C /rootfs
+  cd /rootfs
+  rm -f .dockerenv etc/resolv.conf etc/hosts
+  echo quietdock >etc/hostname
+  echo "nameserver 10.0.2.3" >etc/resolv.conf
+  echo "127.0.0.1 localhost quietdock" >etc/hosts
+  mkdir -p dev proc sys run tmp var/log
+  test -x opt/qd/init
+  test -s opt/qd/probe.tar
+  test -s opt/qd/sshd_config
+  test -s opt/qd/ocr.py
+  test -x usr/sbin/sshd
+  if compgen -G "etc/ssh/ssh_host_*" >/dev/null; then exit 1; fi
+  mkfs.erofs -d1 /out/server.erofs .
+  fsck.erofs /out/server.erofs
+'
+mv "$temp/server.erofs" Build/server.erofs

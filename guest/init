@@ -1,0 +1,58 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+set -Eeuo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export HOME=/work PYTHONDONTWRITEBYTECODE=1
+fail() {
+    echo "QuietDock: загрузка прервана ($1). Диск сохранён."
+    while :; do sleep 300; done
+}
+trap 'fail "$LINENO: $BASH_COMMAND"' ERR
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+mkdir -p /dev/{pts,shm}
+[[ -e /dev/fd ]] || ln -s /proc/self/fd /dev/fd
+[[ -e /dev/stdin ]] || ln -s /proc/self/fd/0 /dev/stdin
+[[ -e /dev/stdout ]] || ln -s /proc/self/fd/1 /dev/stdout
+[[ -e /dev/stderr ]] || ln -s /proc/self/fd/2 /dev/stderr
+mount -t devpts -o gid=5,mode=620,ptmxmode=666 devpts /dev/pts
+mount -t tmpfs -o mode=1777,size=64m tmpfs /dev/shm
+mount -t tmpfs -o mode=1777,size=96m tmpfs /tmp
+mount -t tmpfs -o mode=755,size=64m tmpfs /run
+mount -t tmpfs -o mode=755,size=24m tmpfs /var/log
+mount -t cgroup2 none /sys/fs/cgroup
+part=/dev/ubdb1
+for i in {1..100}; do if [[ -b $part ]]; then break; fi; sleep .1; done
+[[ -b $part ]] || fail 'нет ubdb1'
+rc=0
+fs=$(blkid -p -s TYPE -o value "$part") || rc=$?
+if [[ $rc != 0 && $rc != 2 ]]; then fail "blkid, код $rc"; fi
+# blkid can identify GPT partition metadata (exit 0) without a filesystem.
+# Only Kernarium's exact first-use marker permits filesystem creation.
+if [[ -z $fs ]]; then
+    printf 'KERNARIUM NEW USER DATA v1\n' >/run/qd-new-disk
+    dd if="$part" bs=1 skip=1024 count=27 2>/dev/null | cmp -s /run/qd-new-disk - ||
+        fail "нет метки нового диска, blkid $rc"
+    echo "QuietDock: подготовка нового диска ext4"
+    mkfs.ext4 -q -m 1 -L quietdock -E lazy_itable_init=1,lazy_journal_init=1 "$part"
+elif [[ $fs != ext4 ]]; then
+    fail "неизвестный формат диска $fs"
+fi
+e2fsck -p "$part" || [[ $? == 1 ]] || fail 'ошибка ext4'
+mount -t ext4 -o noatime "$part" /data
+for dir in /var/lib/docker /var/lib/containerd /work; do
+    mkdir -p "/data$dir"
+    mount --bind "/data$dir" "$dir"
+done
+mount --make-rshared /
+ip link set lo up
+for i in {1..100}; do if [[ -d /sys/class/net/eth0 ]]; then break; fi; sleep .1; done
+ip link set eth0 up
+ip addr replace 10.0.2.15/24 dev eth0
+ip route replace default via 10.0.2.2
+echo 1 >/proc/sys/net/ipv4/ip_forward
+cd /work
+echo "QuietDock: запуск диспетчера"
+exec /usr/bin/tini -- /usr/bin/python3 -u /opt/qd/agent.py

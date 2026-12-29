@@ -1,0 +1,63 @@
+name: QuietDock
+options:
+  deploymentTarget:
+    iOS: "26.0"
+targets:
+  QuietDock:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Vendor/Kernarium/GuestHost/Sources/KernariumRuntimeLoader.mm
+      - path: Build/server.erofs
+        buildPhase: resources
+    dependencies:
+      - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/KRuntime_6_18_4K.xcframework
+        embed: true
+        link: false
+        codeSign: true
+      - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/KosmicKrisp.xcframework
+        embed: true
+        link: false
+        codeSign: true
+      - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/MesaEGL.xcframework
+        embed: true
+        link: false
+        codeSign: true
+      - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/MesaGallium.xcframework
+        embed: true
+        link: false
+        codeSign: true
+      - sdk: MetalKit.framework
+      - sdk: Vision.framework
+      - sdk: ImageIO.framework
+      - sdk: Metal.framework
+      - sdk: Security.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.quietdock.personal
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTED_PLATFORMS: iphoneos
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_OBJC_BRIDGING_HEADER: App/Bridge.h
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        CLANG_CXX_LANGUAGE_STANDARD: "c++20"
+        CLANG_ENABLE_OBJC_ARC: YES
+        HEADER_SEARCH_PATHS: '$(inherited) "$(SRCROOT)/Vendor/Kernarium/GuestHost/Sources"'
+        CODE_SIGN_ENTITLEMENTS: App/QuietDock.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Доступ с других устройств к выбранному порту HTTP или SSH в Ubuntu."
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+schemes:
+  QuietDock:
+    build:
+      targets:
+        QuietDock: all
+    run:
+      config: Release

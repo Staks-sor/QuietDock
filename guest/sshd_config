@@ -1,0 +1,14 @@
+HostKey /data/ssh/host_ed25519
+AuthorizedKeysFile /run/quietdock.pub
+AllowUsers root
+PermitRootLogin prohibit-password
+UsePAM yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowAgentForwarding no
+AllowTcpForwarding local
+PermitOpen 127.0.0.1:8080
+AllowStreamLocalForwarding no
+X11Forwarding no
+Subsystem sftp internal-sftp

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: quietdock
+services:
+  probe:
+    image: quietdock/probe:1
+    pull_policy: never
+    command: ["/probe"]
+    working_dir: /state
+    ports: ["8080:8080"]
+    volumes: ["probe-data:/state"]
+    read_only: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 16
+volumes:
+  probe-data: {}
