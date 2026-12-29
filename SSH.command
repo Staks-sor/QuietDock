@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 echo "QuietDock · Ubuntu на iPhone 11"
-echo "На iPhone выберите «SSH 2225» перед запуском и нажмите «Включить SSH по ключу»."
+echo "Дождитесь надписи «SSH включён». Если автозапуск SSH выключен, выберите «SSH 2225» до старта Ubuntu и нажмите «Включить SSH по ключу» после загрузки."
 ip=${1:-}
 if [[ -z $ip && -f Build/iphone-ip ]]; then
     ip=$(cat Build/iphone-ip)

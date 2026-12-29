@@ -34,12 +34,52 @@ struct Receipt: Decodable {
     @Published var ocrReady = false
     private var ocrRunning = false
     @Published var dimmed = false
+    private var savedBrightness: CGFloat?
+    private weak var dimmedScreen: UIScreen?
     @Published var stopping = false
     @Published var ram = UserDefaults.standard.integer(forKey: "ram") == 0 ? 768 : UserDefaults.standard.integer(forKey: "ram") {
         didSet { UserDefaults.standard.set(ram, forKey: "ram") }
     }
     enum Network { case local, http, ssh }
-    @Published var network: Network = ProcessInfo.processInfo.arguments.contains("--ssh") ? .ssh : .local
+    @Published var network: Network = ProcessInfo.processInfo.arguments.contains("--ssh") ? .ssh : .local {
+        didSet { if network != .ssh { automaticSSH = false } }
+    }
+    // Only the USB-provisioned public key can be remembered. Replacing it
+    // never authorizes a different Mac without a new opt-in.
+    let macKey: String
+    @Published var automaticSSH = false {
+        didSet {
+            if automaticSSH && !macKey.isEmpty {
+                UserDefaults.standard.set(macKey, forKey: "approvedSSHKey")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "approvedSSHKey")
+            }
+        }
+    }
+    private var sshAttempted = false
+
+    init() {
+        let url = URL.libraryDirectory.appending(path: "QuietDock/mac.pub")
+        let key = (try? String(contentsOf: url, encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        macKey = key.range(of: "^ssh-ed25519 [A-Za-z0-9+/]{68}$", options: .regularExpression) != nil ? key : ""
+        // A one-time USB launch may explicitly approve this exact public key.
+        if !macKey.isEmpty && ProcessInfo.processInfo.environment["QUIETDOCK_SERVER_PUBLIC_KEY"] == macKey {
+            let defaults = UserDefaults.standard
+            defaults.set(macKey, forKey: "approvedSSHKey")
+            defaults.set(true, forKey: "auto")
+            defaults.set(ram, forKey: "ram")
+            auto = true
+        }
+        if let approved = UserDefaults.standard.string(forKey: "approvedSSHKey") {
+            if !macKey.isEmpty && approved == macKey {
+                network = .ssh
+                automaticSSH = true
+            } else {
+                UserDefaults.standard.removeObject(forKey: "approvedSSHKey")
+            }
+        }
+    }
     @Published var auto = UserDefaults.standard.bool(forKey: "auto") {
         didSet { UserDefaults.standard.set(auto, forKey: "auto") }
     }
@@ -49,6 +89,28 @@ struct Receipt: Decodable {
     private var since = Date()
     private let queue = DispatchQueue(label: "quietdock.vsock", qos: .utility)
     var ready: Bool { snapshot?.version.isEmpty == false }
+    func updateDisplay(foreground: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = foreground && active
+        if foreground && active && dimmed {
+            guard savedBrightness == nil,
+                  let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                    .first(where: { $0.activationState == .foregroundActive }) else { return }
+            dimmedScreen = scene.screen
+            savedBrightness = scene.screen.brightness
+            scene.screen.brightness = 0
+        } else if let brightness = savedBrightness {
+            dimmedScreen?.brightness = brightness
+            savedBrightness = nil
+            dimmedScreen = nil
+        }
+        // Persist only transitions so a USB check can distinguish suspension from a stopped VM.
+        let state = !active ? "stopped" : !foreground ? "inactive" : dimmed ? "dimmed" : "visible"
+        UserDefaults.standard.set([
+            "state": state,
+            "idleTimerDisabled": UIApplication.shared.isIdleTimerDisabled,
+            "changedAt": Date()
+        ], forKey: "lastServerDisplay")
+    }
     var blocked: Bool { waiting || stopping || snapshot?.busy == true }
     var label: String {
         if stopped { return "Система остановлена" }
@@ -91,7 +153,7 @@ struct Receipt: Decodable {
         view = surface
         active = true
         since = Date()
-        UIApplication.shared.isIdleTimerDisabled = true
+        updateDisplay(foreground: true)
         let worker = Thread { [weak self] in
             let code = QDBoot(surface, image, disk, memory)
             DispatchQueue.main.async { [weak self] in
@@ -102,7 +164,7 @@ struct Receipt: Decodable {
                 self.dimmed = false
                 self.stopping = false
                 self.message = "Kernarium завершён, код \(code). Для нового запуска снова откройте приложение после полного закрытия."
-                UIApplication.shared.isIdleTimerDisabled = false
+                self.updateDisplay(foreground: false)
             }
         }
         worker.name = "uml-launcher"
@@ -165,6 +227,11 @@ struct Receipt: Decodable {
                     if self.snapshot != nil {
                         self.since = Date()
                         self.connectOCR()
+                        if self.automaticSSH, self.network == .ssh, !self.macKey.isEmpty,
+                           !self.sshAttempted, !self.blocked, self.sshConfirmation.isEmpty {
+                            self.sshAttempted = true
+                            self.send("ssh", body: self.macKey)
+                        }
                     }
                     if Date().timeIntervalSince(self.since) > 90 {
                         self.message = "Нет связи с Ubuntu. Проверьте журнал загрузки."
@@ -211,6 +278,8 @@ struct Dashboard: View {
     @State private var publicKey = ""
     @State private var askStop = false
     @State private var once = false
+    @AppStorage("automaticDim") private var automaticDim = true
+    @State private var lastTouch = ContinuousClock.now
     @Environment(\.scenePhase) private var phase
     private let mint = Color(red: 0.39, green: 0.92, blue: 0.77)
     var body: some View {
@@ -229,7 +298,9 @@ struct Dashboard: View {
                     }
                     if s.active {
                         if s.network == .ssh && s.sshConfirmation.isEmpty {
-                            Text("SSH ещё не включён. После загрузки нажмите «Включить SSH по ключу» ниже.")
+                            Text(s.automaticSSH && (s.blocked || s.snapshot == nil)
+                                 ? "Подключаю SSH по ключу Mac…"
+                                 : "SSH ещё не включён. После загрузки нажмите «Включить SSH по ключу» ниже.")
                                 .foregroundStyle(.orange)
                         } else if s.address.isEmpty {
                             Text("Нет адреса Wi-Fi")
@@ -242,9 +313,19 @@ struct Dashboard: View {
                             }
                         }
                         Button("Затемнить экран") { s.dimmed = true }
+                        Toggle("Затемнять через минуту", isOn: $automaticDim)
+                        Text("Для работы оставьте QuietDock открытым. Касание вернёт яркость. Блокировка и другие приложения могут приостановить Ubuntu.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 } header: { Text("Узел 01  /  iPhone") }
                 if s.active || s.stopped { Toggle("Запуск при открытии", isOn: $s.auto) }
+                if s.network == .ssh && !s.macKey.isEmpty {
+                    Section {
+                        Toggle("Включать SSH автоматически", isOn: $s.automaticSSH)
+                    } footer: {
+                        Text("При каждом запуске Ubuntu ключ Mac из mac.pub даст доступ root через порт 2225 на всех интерфейсах. Используйте в доверенной сети. Для закрытия текущего доступа выключите Ubuntu.")
+                    }
+                }
                 if !s.active && !s.stopped {
                     Section {
                         Picker("Память Linux", selection: $s.ram) {
@@ -330,29 +411,42 @@ struct Dashboard: View {
                 }
             }.navigationTitle("QuietDock").tint(mint)
         }
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in
+            lastTouch = .now
+        })
         .overlay {
             if s.dimmed {
-                Color.black.ignoresSafeArea().overlay(Text("QuietDock  ·  \(s.thermal)").font(.caption).foregroundStyle(.gray))
-                    .onTapGesture { s.dimmed = false }
+                Color.black.ignoresSafeArea()
+                    .accessibilityLabel("Вернуть яркость")
+                    .onTapGesture { lastTouch = .now; s.dimmed = false }
             }
         }
-        .task {
-            if !once {
-                once = true
-                let url = URL.libraryDirectory.appending(path: "QuietDock/mac.pub")
-                if let key = try? String(contentsOf: url, encoding: .utf8), key.hasPrefix("ssh-ed25519 ") {
-                    publicKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-                }
-                if s.auto {
-                    try? await Task.sleep(nanoseconds: 4_000_000_000)
-                    if s.auto && !Task.isCancelled { s.start() }
-                }
-            }
+        .statusBarHidden(s.dimmed)
+        .persistentSystemOverlays(s.dimmed ? .hidden : .automatic)
+        .onChange(of: s.dimmed) { _, _ in s.updateDisplay(foreground: phase == .active) }
+        .onChange(of: phase) { _, newPhase in
+            if s.active { s.updateDisplay(foreground: newPhase == .active) }
         }
         .task(id: phase) {
             guard phase == .active else { return }
+            if !once {
+                publicKey = s.macKey
+                if s.auto {
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    guard !Task.isCancelled else { return }
+                    if s.auto { s.start() }
+                }
+                once = true
+            }
+            lastTouch = .now
             while !Task.isCancelled {
                 s.tick()
+                if !s.ready || s.blocked || !s.message.isEmpty || askStop || importFile ||
+                    (s.network == .ssh && s.sshConfirmation.isEmpty) {
+                    lastTouch = .now
+                } else if automaticDim && !s.dimmed && lastTouch.duration(to: .now) >= .seconds(60) {
+                    s.dimmed = true
+                }
                 try? await Task.sleep(nanoseconds: s.dimmed ? 15_000_000_000 : 4_000_000_000)
             }
         }
