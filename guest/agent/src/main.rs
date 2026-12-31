@@ -4,6 +4,7 @@ mod ocr;
 #[cfg(test)]
 mod tests;
 mod vsock;
+mod watchdog;
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -31,7 +32,7 @@ static TASK: Mutex<Task> = Mutex::new(Task {
 
 fn status(task: &Task, api: impl Fn(&str) -> Result<Value>) -> Value {
     let mut reply = json!({"busy":task.busy,"result":task.result,"version":"","containers":[],
-                        "log":"","installed":Path::new("/work/home.yaml").is_file()});
+                        "log":"","watchdog":engine::tail(watchdog::EVENT,512),"installed":Path::new("/work/home.yaml").is_file()});
     let query = || -> Result<(Value, Value)> {
         let version = api("/version")?["Version"]
             .as_str()
@@ -136,6 +137,8 @@ fn main() -> Result<()> {
     let http = std::net::TcpListener::bind("127.0.0.1:8800")?;
     let (stop, rx) = std::sync::mpsc::channel();
     let worker = thread::spawn(move || engine::supervise(rx));
+    let (end_watch, watch_rx) = std::sync::mpsc::channel();
+    let watch = thread::spawn(move || watchdog::run(watch_rx));
     thread::spawn(move || ocr::serve(vision, http));
     println!("QuietDock: vsock ready");
     loop {
@@ -152,6 +155,8 @@ fn main() -> Result<()> {
         }
     }
     drop(control);
+    let _ = end_watch.send(());
+    let _ = watch.join();
     let _ = stop.send(());
     let _ = worker.join();
     std::env::set_current_dir("/")?;

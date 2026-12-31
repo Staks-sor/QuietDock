@@ -11,6 +11,7 @@ struct Snapshot: Decodable {
     let version, result, log: String
     let busy, installed: Bool
     let containers: [Container]
+    let watchdog: String?
 }
 struct Request: Encodable {
     let op: String
@@ -447,6 +448,13 @@ struct Dashboard: View {
                     }
                     if s.ready {
                         Section("Контейнеры · \(state.containers.count)") {
+                            if let event = state.watchdog {
+                                Label("Контроль на iPhone включён", systemImage: "waveform.path.ecg")
+                                    .font(.subheadline)
+                                if !event.isEmpty {
+                                    Text(event).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
                             if state.containers.isEmpty { Text("Пока пусто").foregroundStyle(.secondary) }
                             ForEach(state.containers) { item in
                                 HStack {

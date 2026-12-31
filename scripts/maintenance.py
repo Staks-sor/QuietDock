@@ -132,35 +132,19 @@ if ! curl -fsS --noproxy '*' --max-time 4 http://127.0.0.1:8080/; then echo fail
 ERRORS = (OSError, ValueError, tarfile.TarError, EOFError, sp.SubprocessError)
 
 
-def check(state, now):
+def check(state):
     try:
         lines = ssh(HEALTH, timeout=14).decode().splitlines()
     except ERRORS:
-        state["fails"] = 0
         return "unreachable"
     parts = lines[0].split() if lines else []
     if (len(parts) != 6 or not re.fullmatch("[a-f0-9]{64}", parts[0])
             or parts[1:] != ["quietdock/probe:1", "true", "false", "quietdock", "probe"]):
-        state["fails"] = 0
         return "inactive"
     if len(lines) == 2 and re.fullmatch("QuietDock OK [a-f0-9]{32}", lines[1]):
-        state["fails"] = 0
         return "ok" if state.setdefault("identity", lines[1]) == lines[1] else "volume-changed"
-    consecutive = (state.get("failed_id") == parts[0] and 45 <= now - state.get("last", 0) <= 150)
-    state["failed_id"] = parts[0]
-    state["fails"] = state.get("fails", 0) + 1 if consecutive else 1
-    if state["fails"] < 3 or now - state.get("restart", 0) < 1800:
-        return "probe-error"
-    # Check again immediately before restarting only the original running ID.
-    state.update(restart=now, fails=0)
-    try:
-        ssh(GUARD + f"""test "$({INSPECT})" = "{' '.join(parts)}"
-if ! curl --noproxy '*' -fsS --max-time 4 http://127.0.0.1:8080/ >/dev/null; then
-    docker restart -t 3 {parts[0]}
-fi""", timeout=20)
-        return "recheck"
-    except ERRORS:
-        return "recovery-error"
+    # Recovery belongs to the guest even when this Mac is offline.
+    return "probe-error"
 
 
 def save_status(state):
@@ -173,7 +157,7 @@ def tick():
     now = int(time.time())
     status = STATE / "status.json"
     state = json.loads(status.read_text()) if status.exists() else {"start": now}
-    result = check(state, now)
+    result = check(state)
     state.update(last=now, result=result)
     try:
         remind(state, now)

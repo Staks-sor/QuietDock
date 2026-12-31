@@ -47,7 +47,7 @@ pub fn api(path: &str) -> Result<Value> {
     Ok(serde_json::from_slice(&get(s, path, 4 << 20)?)?)
 }
 
-fn probe() -> Result<String> {
+pub fn probe() -> Result<String> {
     let s = TcpStream::connect_timeout(&([127, 0, 0, 1], 8080).into(), Duration::from_secs(3))?;
     s.set_read_timeout(TIMEOUT)?;
     s.set_write_timeout(TIMEOUT)?;

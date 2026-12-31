@@ -37,19 +37,18 @@ class MaintenanceTests(unittest.TestCase):
     ok = running + b"QuietDock OK " + b"b"*32 + b"\n"
 
     @patch.object(m, "ssh")
-    def test_recover_only_same_running_probe(self, ssh):
+    def test_mac_only_observes(self, ssh):
         state = {}
         ssh.return_value = self.running + b"failed\n"
-        for n in range(6):
-            t = 5000 + 60*n
-            result = m.check(state, t)
-            state["last"] = t
-            self.assertEqual(result, "recheck" if n == 2 else "probe-error")
-        self.assertEqual(sum("docker restart" in c.args[0] for c in ssh.call_args_list), 1)
+        for _ in range(6):
+            self.assertEqual(m.check(state), "probe-error")
+        self.assertEqual(ssh.call_count, 6)
+        for call in ssh.call_args_list:
+            self.assertNotIn("restart", call.args[0])
         ssh.return_value = self.ok
-        self.assertEqual(m.check(state, 5360), "ok")
+        self.assertEqual(m.check(state), "ok")
         ssh.return_value = self.ok.replace(b"b"*32, b"c"*32)
-        self.assertEqual(m.check(state, 5420), "volume-changed")
+        self.assertEqual(m.check(state), "volume-changed")
 
     @patch.object(m, "ssh")
     def test_never_start_stopped_or_unreachable(self, ssh):
@@ -57,7 +56,7 @@ class MaintenanceTests(unittest.TestCase):
                            self.running.replace(b"quietdock/probe", b"other/probe")]
         state = {}
         for result in ["inactive", "unreachable", "inactive"]:
-            self.assertEqual(m.check(state, 4000), result)
+            self.assertEqual(m.check(state), result)
         self.assertEqual(ssh.call_count, 3)
 
     @patch.object(m.sp, "run")
