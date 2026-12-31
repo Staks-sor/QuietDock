@@ -101,3 +101,10 @@ export QD_SETUP=1
 bash build.command
 stage="проверка подписи и подключённого iPhone 11"
 Build/env/bin/python3 scripts/device.py
+stage="срок профиля"
+state="$HOME/Library/Application Support/QuietDock"
+mkdir -p -m 700 "$state"
+profile=Build/Signed/Build/Products/Release-iphoneos/QuietDock.app/embedded.mobileprovision
+expiry=$(security cms -D -i "$profile" | plutil -extract ExpirationDate raw -)
+echo "$expiry" > "$state/installed-expiry"
+echo "Профиль до $expiry (UTC). Для проверки продления используйте Renew.command."

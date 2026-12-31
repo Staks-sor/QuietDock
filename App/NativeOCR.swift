@@ -19,8 +19,12 @@ final class NativeOCR: @unchecked Sendable {
         let json = data.isEmpty ? nil : (try? JSONSerialization.jsonObject(with: VisionOCR.recognize(data))) as? [String: Any]
         let text = json?["text"] as? String ?? "⚠ " + (json?["error"] as? String ?? "Проверьте доступ к файлу и размер до 8 МиБ.")
         let missing = json?["incomplete_rows"] as? [String] ?? []
+        let recovered = json?["recovered_rows"] as? [String] ?? []
+        var notes = ""
+        if !missing.isEmpty { notes += "⚠ Проверьте неполные строки (\(missing.count)).\n" }
+        if !recovered.isEmpty { notes += "Перепроверено строк по снимку: \(recovered.count).\n" }
         lock.lock()
-        results[i] = missing.isEmpty ? text : "⚠ Проверьте неполные строки (\(missing.count)).\n" + text
+        results[i] = notes + text
         finished += 1
         progress(finished)
         lock.unlock()

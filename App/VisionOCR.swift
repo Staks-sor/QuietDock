@@ -22,6 +22,39 @@ enum VisionOCR {
         }.joined(separator: "\n")
     }
 
+    // A single digit can be missed on the full page. Read the row in isolation.
+    private static func recover(_ raw: String, items: [(CGRect, String)], image: CGImage,
+                                languages: [String]) -> (String, [String]) {
+        var rows = raw.components(separatedBy: "\n")
+        var recovered: [String] = []
+        for line in InvoiceReview.incompleteRows(raw).prefix(3) {
+            guard NativeOCR.capacity() > 0 else { break }
+            let cells = line.components(separatedBy: "\t")
+            guard cells.count == 4, !cells[0].isEmpty,
+                  let index = rows.firstIndex(of: line) else { continue }
+            let matches = items.filter { $0.1 == cells[0] }
+            guard matches.count == 1, let box = matches.first?.0 else { continue }
+            let rect = CGRect(x: 0, y: 1 - box.maxY - 0.02, width: 1, height: box.height + 0.04)
+                .applying(CGAffineTransform(scaleX: CGFloat(image.width), y: CGFloat(image.height)))
+            guard let crop = image.cropping(to: rect.integral) else { continue }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            request.recognitionLanguages = languages
+            do {
+                try VNImageRequestHandler(cgImage: crop, options: [:]).perform([request])
+            } catch { continue }
+            let candidate = readingOrder((request.results ?? []).compactMap { observation in
+                observation.topCandidates(1).first.map { (observation.boundingBox, $0.string) }
+            })
+            if InvoiceReview.confirmed(line, reread: candidate) {
+                rows[index] = candidate
+                recovered.append(candidate)
+            }
+        }
+        return (rows.joined(separator: "\n"), recovered)
+    }
+
     static func recognize(_ data: Data) -> Data {
         func failure(_ message: String) -> Data {
             (try? JSONSerialization.data(withJSONObject: ["ok": false, "error": message])) ?? Data()
@@ -69,13 +102,18 @@ enum VisionOCR {
                 lines.append(["text": best.string, "confidence": best.confidence,
                               "box": [rect.minX, 1 - rect.maxY, rect.width, rect.height]])
             }
+            let raw = readingOrder(items)
+            let (text, recovered) = recover(raw, items: items, image: image, languages: request.recognitionLanguages)
             let ms = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
-            let text = readingOrder(items)
-            let result: [String: Any] = [
+            var result: [String: Any] = [
                 "ok": true, "engine": "Apple Vision", "languages": request.recognitionLanguages,
                 "duration_ms": ms, "text": text, "lines": lines,
                 "incomplete_rows": InvoiceReview.incompleteRows(text)
             ]
+            if !recovered.isEmpty {
+                result["raw_text"] = raw
+                result["recovered_rows"] = recovered
+            }
             let reply = try JSONSerialization.data(withJSONObject: result)
             guard reply.count <= 1 << 20 else { return failure("Слишком много текста. Разделите документ.") }
             NSLog("QuietDock OCR: %d observations in %d ms", lines.count, ms)
