@@ -33,7 +33,38 @@ struct Receipt: Decodable {
     @Published var thermal = "—"
     @Published var ocrReady = false
     private var ocrRunning = false
+    let monitor = ServerMonitor()
     @Published var dimmed = false
+    private var covered = false
+    func watchProximity(_ enabled: Bool) {
+        let device = UIDevice.current
+        if !enabled { covered = false }
+        if device.isProximityMonitoringEnabled != enabled {
+            device.isProximityMonitoringEnabled = enabled
+        }
+        if enabled {
+            covered = device.isProximityMonitoringEnabled && device.proximityState
+            recordProximity()
+        }
+    }
+
+    private func recordProximity() {
+        UserDefaults.standard.set([
+            "monitoring": UIDevice.current.isProximityMonitoringEnabled,
+            "covered": covered,
+            "changedAt": Date()
+        ], forKey: "lastProximity")
+    }
+
+    func proximityChanged() {
+        let device = UIDevice.current
+        guard active, dimmed, device.isProximityMonitoringEnabled else { return }
+        let wasCovered = covered
+        covered = device.proximityState
+        recordProximity()
+        if wasCovered && !covered { dimmed = false }
+    }
+
     private var savedBrightness: CGFloat?
     private weak var dimmedScreen: UIScreen?
     @Published var stopping = false
@@ -152,12 +183,15 @@ struct Receipt: Decodable {
         surface.drawableSize = CGSize(width: 640, height: 480)
         view = surface
         active = true
+        monitor.start(self)
         since = Date()
         updateDisplay(foreground: true)
         let worker = Thread { [weak self] in
             let code = QDBoot(surface, image, disk, memory)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                self.watchProximity(false)
+                self.monitor.stop()
                 self.active = false
                 self.stopped = true
                 self.snapshot = nil
@@ -170,6 +204,16 @@ struct Receipt: Decodable {
         worker.name = "uml-launcher"
         worker.start()
     }
+    func recheckForwarding() {
+        guard active, !stopping, network != .local else { return }
+        // iOS may invalidate the TCP listener while the VM is suspended.
+        // SLiRP checks only the configured forward and keeps healthy sockets.
+        queue.async {
+            let result = kernarium_runtime_loader_check_port_forwards()
+            UserDefaults.standard.set(["result": result, "checkedAt": Date()], forKey: "lastForwardCheck")
+        }
+    }
+
     func tick() {
         let state = ProcessInfo.processInfo.thermalState
         let previous = thermal
@@ -267,7 +311,11 @@ struct Receipt: Decodable {
     @StateObject private var server = Server()
     var body: some Scene {
         WindowGroup {
-            Dashboard(s: server).preferredColorScheme(.dark)
+            ZStack {
+                GuestPictureInPictureAnchor(window: server.monitor.window)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+                Dashboard(s: server)
+            }.preferredColorScheme(.dark)
         }
     }
 }
@@ -278,6 +326,7 @@ struct Dashboard: View {
     @State private var publicKey = ""
     @State private var askStop = false
     @State private var once = false
+    @AppStorage("proximityDim") private var proximityDim = true
     @AppStorage("automaticDim") private var automaticDim = true
     @State private var lastTouch = ContinuousClock.now
     @Environment(\.scenePhase) private var phase
@@ -314,7 +363,13 @@ struct Dashboard: View {
                         }
                         Button("Затемнить экран") { s.dimmed = true }
                         Toggle("Затемнять через минуту", isOn: $automaticDim)
-                        Text("Для работы оставьте QuietDock открытым. Касание вернёт яркость. Блокировка и другие приложения могут приостановить Ubuntu.")
+                        Toggle("Датчик приближения", isOn: $proximityDim)
+                        if proximityDim {
+                            Text("После затемнения положите iPhone экраном вниз. Поднимите, чтобы вернуть управление. Телефон остаётся разблокированным.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                        MonitorControl(monitor: s.monitor)
+                        Text("При сворачивании оставьте маленькое окно открытым. Без него или при блокировке iOS может приостановить Ubuntu.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 } header: { Text("Узел 01  /  iPhone") }
@@ -423,9 +478,25 @@ struct Dashboard: View {
         }
         .statusBarHidden(s.dimmed)
         .persistentSystemOverlays(s.dimmed ? .hidden : .automatic)
-        .onChange(of: s.dimmed) { _, _ in s.updateDisplay(foreground: phase == .active) }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.proximityStateDidChangeNotification)) { _ in
+            s.proximityChanged()
+        }
+        .onChange(of: s.dimmed) { _, dimmed in
+            if !dimmed { lastTouch = .now }
+            s.updateDisplay(foreground: phase == .active)
+            s.watchProximity(dimmed && proximityDim && phase == .active && s.active)
+        }
         .onChange(of: phase) { _, newPhase in
-            if s.active { s.updateDisplay(foreground: newPhase == .active) }
+            if s.active {
+                // Proximity blanking may temporarily make the scene inactive.
+                if newPhase == .background { s.watchProximity(false) }
+                if newPhase == .active {
+                    s.monitor.window.stop()
+                    s.recheckForwarding()
+                    s.watchProximity(s.dimmed && proximityDim)
+                }
+                s.updateDisplay(foreground: newPhase == .active)
+            }
         }
         .task(id: phase) {
             guard phase == .active else { return }

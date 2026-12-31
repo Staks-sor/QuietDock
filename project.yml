@@ -6,25 +6,18 @@ targets:
   QuietDock:
     type: application
     platform: iOS
+    info:
+      path: Build/QuietDock-Info.plist
+      properties:
+        UIBackgroundModes: [audio]
     sources:
       - path: App
       - path: Vendor/Kernarium/GuestHost/Sources/KernariumRuntimeLoader.mm
+      - path: Vendor/Kernarium/GuestHost/Sources/GuestPictureInPicture.swift
       - path: Build/server.erofs
         buildPhase: resources
     dependencies:
       - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/KRuntime_6_18_4K.xcframework
-        embed: true
-        link: false
-        codeSign: true
-      - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/KosmicKrisp.xcframework
-        embed: true
-        link: false
-        codeSign: true
-      - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/MesaEGL.xcframework
-        embed: true
-        link: false
-        codeSign: true
-      - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/MesaGallium.xcframework
         embed: true
         link: false
         codeSign: true

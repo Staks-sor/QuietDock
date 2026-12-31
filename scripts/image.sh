@@ -10,10 +10,10 @@ cleanup() {
   rm -rf "$temp"
 }
 trap cleanup EXIT
-docker build --platform linux/arm64 --target tools -t quietdock-tools:local guest
+docker build --platform linux/arm64 --target packer -t quietdock-packer:local guest
 docker build --platform linux/arm64 -t quietdock-guest:local guest
 id=$(docker create --platform linux/arm64 quietdock-guest:local /bin/true)
-docker export "$id" | docker run --rm -i --platform linux/arm64 -v "$temp:/out" quietdock-tools:local bash -ec '
+docker export "$id" | docker run --rm -i --platform linux/arm64 -v "$temp:/out" quietdock-packer:local bash -ec '
   mkdir /rootfs
   tar -xpf - --numeric-owner -C /rootfs
   cd /rootfs
@@ -25,10 +25,10 @@ docker export "$id" | docker run --rm -i --platform linux/arm64 -v "$temp:/out" 
   test -x opt/qd/init
   test -s opt/qd/probe.tar
   test -s opt/qd/sshd_config
-  test -s opt/qd/ocr.py
+  test -x opt/qd/qd-agent
   test -x usr/sbin/sshd
   if compgen -G "etc/ssh/ssh_host_*" >/dev/null; then exit 1; fi
-  mkfs.erofs -d1 /out/server.erofs .
-  fsck.erofs /out/server.erofs
+  mkfs.erofs --quiet -d1 -b4096 -zzstd,level=8 -C32768 /out/server.erofs .
+  fsck.erofs --extract /out/server.erofs
 '
 mv "$temp/server.erofs" Build/server.erofs

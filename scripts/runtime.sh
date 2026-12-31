@@ -107,7 +107,7 @@ fi
 # QuietDock guest uses the separate direct EROFS API with its own /opt/qd/init.
 # Package a clean local commit, leaving both upstream checkouts untouched.
 upstream=$PWD
-fork="$dir/QuietDockRuntime"
+fork="$dir/QuietDockRuntime-${revision: -12}"
 if [[ ! -e "$fork" ]]; then
     git clone --no-checkout "$upstream" "$fork"
     git -C "$fork" checkout --detach "$rev"
@@ -119,7 +119,7 @@ if [[ $(git rev-parse HEAD) == "$rev" ]]; then
     git -c user.name=QuietDock -c user.email=build@quietdock.invalid commit --no-gpg-sign \
       -m "Support a Linux runtime for direct EROFS images only"
 fi
-git -c core.abbrev=7 diff "$rev" HEAD | cmp - "$patch"
+git -c diff.suppressBlankEmpty=true -c core.abbrev=7 diff "$rev" HEAD | cmp - "$patch"
 mkdir -p .build
 for input in dependencies kernel; do
     if [[ ! -e .build/$input ]]; then ln -s "$upstream/.build/$input" ".build/$input"; fi

@@ -1,8 +1,8 @@
 diff --git a/Kernarium/Runtime/CMakeLists.txt b/Kernarium/Runtime/CMakeLists.txt
-index 5254df7..e97ed7f 100644
+index 5254df7..7e5f830 100644
 --- a/Kernarium/Runtime/CMakeLists.txt
 +++ b/Kernarium/Runtime/CMakeLists.txt
-@@ -211,7 +211,10 @@ target_link_options(
+@@ -211,7 +211,20 @@ target_link_options(
  # A Linux guest boots the accepted base archive of its userspace architecture
  # and the generic per-run /init, carried beside the kernel as uml-darwin
  # carries them. Android boots its own ramdisk.
@@ -10,12 +10,22 @@ index 5254df7..e97ed7f 100644
 +option(QUIETDOCK_IMAGE_ONLY "Accept only direct EROFS Linux boots" OFF)
 +if(QUIETDOCK_IMAGE_ONLY AND NOT KERNARIUM_RUNTIME_ANDROID_GUEST)
 +    target_compile_definitions(KernariumRuntime PRIVATE QUIETDOCK_IMAGE_ONLY=1)
++    # In this Linux-only build the guest cannot create a GPU. The shared
++    # upstream GPU support code still references EGL and Vulkan symbols.
++    # Do not require the renderer frameworks at launch.
++    set_property(TARGET uml_third_party_epoxy PROPERTY INTERFACE_LINK_LIBRARIES "")
++    set_property(TARGET uml_third_party_virglrenderer PROPERTY INTERFACE_LINK_LIBRARIES
++        "UML::ThirdPartyEpoxy;Threads::Threads")
++    foreach(provider MesaEGL MesaGallium KosmicKrisp)
++        target_link_options(KernariumRuntime PRIVATE
++            "LINKER:-weak_library,${UML_APPLE_GPU_FRAMEWORK_DIRECTORY}/${provider}.framework/${provider}")
++    endforeach()
 +elseif(NOT KERNARIUM_RUNTIME_ANDROID_GUEST)
      include("${PROJECT_SOURCE_DIR}/tools/rootfs/boot-ramdisk/BootBase.cmake")
      if(KERNARIUM_RUNTIME_X86_64_GUEST)
          uml_select_boot_base(x86_64 _kernarium_boot_base)
 diff --git a/Kernarium/Runtime/KernariumRuntime.mm b/Kernarium/Runtime/KernariumRuntime.mm
-index 7a3696b..7f46a53 100644
+index 7a3696b..6d4744e 100644
 --- a/Kernarium/Runtime/KernariumRuntime.mm
 +++ b/Kernarium/Runtime/KernariumRuntime.mm
 @@ -147,7 +147,7 @@
@@ -30,7 +40,7 @@ index 7a3696b..7f46a53 100644
 @@ -1620,6 +1620,7 @@ void appendKernelCommandLine(
          : "fbcon=font:VGA8x16";
  }
- 
+
 +#if !defined(QUIETDOCK_IMAGE_ONLY)
  /* A Linux guest boots the embedded base archive and a segment holding the
   * generic per-run /init and these parameters: the image read-only beneath an
@@ -40,9 +50,9 @@ index 7a3696b..7f46a53 100644
  };
  #endif
 +#endif
- 
+
  } // namespace
- 
+
 @@ -1898,7 +1900,7 @@ void sayBootloaderConsumed()
  public:
      RestartableGuest(
@@ -88,7 +98,7 @@ index 7a3696b..7f46a53 100644
          /* Android's vendor policy labels the battery's sysfs path by its
           * position among the Virtio devices
 @@ -2574,7 +2578,7 @@ void chooseAndroidBoot(unsigned restarts)
- 
+
      const GuestRequest request_;
      std::optional<kernarium::translations::Store> translations_;
 -    uml::gpu::InProcessGpuService& gpu_;
@@ -188,3 +198,16 @@ index 7a3696b..7f46a53 100644
                  const VcpuQosForRun qosForRun;
  #if KERNARIUM_RUNTIME_HARDWARE_INPUT
                  const ActiveHardwareInputRun hardwareInputRequests;
+@@ -3586,8 +3606,10 @@ int runtimePortForwardStates(kernarium_runtime_port_forward_state* states, size_
+
+ int runtimeCheckPortForwards()
+ {
+-    if (!KERNARIUM_RUNTIME_ANDROID_GUEST)
+-        return -ENOTSUP;
++#if !KERNARIUM_RUNTIME_ANDROID_GUEST && !defined(QUIETDOCK_IMAGE_ONLY)
++    return -ENOTSUP;
++#endif
++    // Also repair the Linux environment forward after iOS suspended its socket.
+     const NetworkRead network;
+     return network.context == nullptr ? 0 : uml_slirp_net_check_port_forwards(network.context);
+ }

@@ -12,6 +12,7 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
 exec </dev/console >/dev/console 2>&1
+hostname -F /etc/hostname
 mkdir -p /dev/{pts,shm}
 [[ -e /dev/fd ]] || ln -s /proc/self/fd /dev/fd
 [[ -e /dev/stdin ]] || ln -s /proc/self/fd/0 /dev/stdin
@@ -53,6 +54,6 @@ ip link set eth0 up
 ip addr replace 10.0.2.15/24 dev eth0
 ip route replace default via 10.0.2.2
 echo 1 >/proc/sys/net/ipv4/ip_forward
-cd /work
+cd /
 echo "QuietDock: запуск диспетчера"
-exec /usr/bin/tini -- /usr/bin/python3 -u /opt/qd/agent.py
+exec /usr/bin/tini -- /opt/qd/qd-agent

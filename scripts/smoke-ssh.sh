@@ -14,8 +14,7 @@ trap cleanup EXIT
 ssh-keygen -q -t ed25519 -N '' -f "$tmp/client"
 id=$(docker run -d --rm --read-only --tmpfs /run --tmpfs /data --tmpfs /tmp \
     --tmpfs /var/log -p 127.0.0.1::22 quietdock-guest:local sleep 90)
-docker exec -i -w /opt/qd "$id" python3 -B -c \
-    'import agent,sys; print(agent.start_ssh(sys.stdin.read()))' < "$tmp/client.pub"
+docker exec -i "$id" /opt/qd/qd-agent --ssh-stdin < "$tmp/client.pub"
 port=$(docker port "$id" 22/tcp)
 printf '[127.0.0.1]:%s ' "${port##*:}" >"$tmp/known_hosts"
 docker exec "$id" cat /data/ssh/host_ed25519.pub >>"$tmp/known_hosts"

@@ -33,8 +33,11 @@ xcodebuild -project QuietDock.xcodeproj -scheme QuietDock -configuration Release
   -destination 'generic/platform=iOS' -derivedDataPath Build/DerivedData CODE_SIGNING_ALLOWED=NO build
 app=Build/DerivedData/Build/Products/Release-iphoneos/QuietDock.app
 test -s "$app/server.erofs"
-for name in KRuntime_6_18_4K KosmicKrisp MesaEGL MesaGallium; do
-    test -x "$app/Frameworks/$name.framework/$name"
-done
+runtime="$app/Frameworks/KRuntime_6_18_4K.framework/KRuntime_6_18_4K"
+test -x "$runtime"
+if otool -l "$runtime" | awk '/cmd LC_LOAD/{cmd=$2} /name @rpath\/(Mesa|Kosmic)/ && cmd!="LC_LOAD_WEAK_DYLIB" {bad=1} END{exit !bad}'; then
+    echo "Сборка требует графические библиотеки. Проверьте scripts/runtime.sh."
+    exit 1
+fi
 echo "Сборка без подписи проверена."
 if [[ ${QD_SETUP:-0} != 1 ]]; then open QuietDock.xcodeproj; fi

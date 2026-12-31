@@ -1,15 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-import json
 from pathlib import Path
 import socket
 import subprocess as sp
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
 import urllib.request
 import yaml
-from guest import agent
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -58,59 +55,6 @@ mkfs.ext4() { echo create; }
                                     env={"fs_type":fs, "probe_status":str(status), "PATH":"/usr/bin:/bin"})
                     self.assertEqual(result.returncode, 9 if expected == "reject" else 0)
                     self.assertEqual(b"create" in result.stdout, expected == "create")
-
-    def test_transport(self):
-        for cid in [2,3]:
-            a,b = socket.socketpair()
-            with a,b:
-                a.settimeout(.2)
-                a.sendall(b'{"op":"exec","body":"id"}\n')
-                agent.handle(b,cid)
-                if cid==2:
-                    self.assertIn("error",json.loads(a.recv(400)))
-                else:
-                    with self.assertRaises(socket.timeout):
-                        a.recv(1)
-
-    def test_busy_and_shutdown(self):
-        with patch.dict(agent.TASK,busy=True):
-            self.assertIn("error",agent.respond({"op":"shutdown"}))
-            self.assertFalse(agent.STOP.is_set())
-        with patch.object(agent,"STOP") as stop:
-            self.assertTrue(agent.respond({"op":"shutdown"})["ok"])
-            stop.set.assert_called_once()
-
-    def test_install(self):
-        with tempfile.TemporaryDirectory() as d:
-            root=Path(d)
-            with patch.object(agent,"run") as run:
-                agent.install("first",root)
-                run.side_effect=RuntimeError("bad yaml")
-                with self.assertRaises(RuntimeError):
-                    agent.install("second",root)
-                with self.assertRaises(ValueError):
-                    agent.install("a"*65537,root)
-                self.assertEqual((root/"home.yaml").read_text(),"first")
-                self.assertFalse((root/".candidate.yaml").exists())
-
-    def test_offline(self):
-        with patch.object(agent,"api",side_effect=OSError("offline")):
-            value=agent.respond({"op":"status"})
-            self.assertFalse(value["version"])
-            self.assertIn("offline",value["log"])
-
-    def test_ssh_rejects_non_public_keys_and_options(self):
-        key = "ssh-ed25519 " + "A" * 68
-        for value in (None, "", "PRIVATE KEY", "command=id " + key, key + "\n" + key):
-            with self.assertRaises(ValueError):
-                agent.start_ssh(value)
-
-    def test_status(self):
-        with patch.object(agent,"api",side_effect=[{"Version":"1.0"},
-             [{"Names":["/nginx"],"Id":"123","Image":"nginx","State":"running"}]]):
-            value=agent.respond({"op":"status"})
-            self.assertEqual(value["version"],"1.0")
-            self.assertEqual(value["containers"][0]["name"],"nginx")
 
     def test_probe_restarts(self):
         with tempfile.TemporaryDirectory() as d:
