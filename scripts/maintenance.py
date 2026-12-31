@@ -267,7 +267,9 @@ def remind(state, now):
     value = expiry.read_text().strip()
     state["profile_utc"] = value
     deadline = datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
-    if deadline - now > 48 * 3600 or now - state.get("notice", 0) < 86400:
+    # Give the first scheduled night a chance before interrupting the user.
+    lead = 24 if (HOME / "Library/LaunchAgents/org.quietdock.renew.plist").is_file() else 48
+    if deadline - now > lead * 3600 or now - state.get("notice", 0) < 86400:
         return
     stamp = datetime.fromtimestamp(deadline).strftime("%d.%m %H:%M")
     message = f"Срок подписи iPhone до {stamp}. Подключите телефон и запустите Renew.command на Mac."

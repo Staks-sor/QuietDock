@@ -27,6 +27,8 @@ struct Receipt: Decodable {
     @Published var active = false
     @Published var starting = false
     @Published var stopped = false
+    private var shutdownState = "idle"
+    private var renewalID: UUID?
     @Published var message = ""
     @Published var logs = ""
     @Published var address = ""
@@ -145,9 +147,10 @@ struct Receipt: Decodable {
             dimmedScreen = nil
         }
         // Persist only transitions so a USB check can distinguish suspension from a stopped VM.
-        let state = !active ? "stopped" : !foreground ? "inactive" : dimmed ? "dimmed" : "visible"
+        let state = !active ? shutdownState : !foreground ? "inactive" : dimmed ? "dimmed" : "visible"
         UserDefaults.standard.set([
             "state": state,
+            "renewalID": state == "stopped" ? renewalID?.uuidString ?? "" : "",
             "idleTimerDisabled": UIApplication.shared.isIdleTimerDisabled,
             "changedAt": Date()
         ], forKey: "lastServerDisplay")
@@ -204,6 +207,7 @@ struct Receipt: Decodable {
                 self.watchProximity(false)
                 self.monitor.stop()
                 self.active = false
+                self.shutdownState = code == 0 ? "stopped" : "failed"
                 self.stopped = true
                 self.snapshot = nil
                 self.dimmed = false
@@ -272,7 +276,12 @@ struct Receipt: Decodable {
             }
         }
     }
-    func send(_ op: String, body: String? = nil) {
+    func checkRenewal() {
+        guard auto, dimmed, active, ready, !blocked, !VisionOCR.busy,
+              let id = Renewal.take() else { return }
+        send("shutdown", renewal: id)
+    }
+    func send(_ op: String, body: String? = nil, renewal: UUID? = nil) {
         guard active, !stopping, op == "status" || !blocked else { return }
         let poll = op == "status"
         if poll { inFlight = true } else { waiting = true; message = "" }
@@ -307,6 +316,7 @@ struct Receipt: Decodable {
                     if result?.ok != true {
                         self.message = result?.error ?? "Нет подтверждения операции. Проверьте состояние."
                     } else if op == "shutdown" {
+                        self.renewalID = renewal
                         self.stopping = true
                     } else { self.tick() }
                 }
@@ -346,6 +356,7 @@ struct Dashboard: View {
     @State private var importFile = false
     @State private var publicKey = ""
     @State private var askStop = false
+    @State private var keepOCR = false
     @State private var once = false
     @AppStorage("proximityDim") private var proximityDim = true
     @AppStorage("automaticDim") private var automaticDim = true
@@ -490,7 +501,7 @@ struct Dashboard: View {
                     if !state.log.isEmpty { Text(state.log).font(.caption.monospaced()).textSelection(.enabled) }
                     Button("Выключить Linux", role: .destructive) { askStop = true }.disabled(s.blocked)
                 }
-                NativeOCRSection()
+                NativeOCRSection(keepSession: $keepOCR)
                 if !s.logs.isEmpty {
                     DisclosureGroup("Журнал загрузки") {
                         Text(s.logs).font(.caption2.monospaced()).textSelection(.enabled)
@@ -546,6 +557,7 @@ struct Dashboard: View {
             }
             lastTouch = .now
             while !Task.isCancelled {
+                if !keepOCR && !askStop && !importFile { s.checkRenewal() }
                 s.tick()
                 if !s.ready || s.blocked || !s.message.isEmpty || askStop || importFile ||
                     (s.network == .ssh && s.sshConfirmation.isEmpty) {

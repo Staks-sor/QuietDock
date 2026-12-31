@@ -125,7 +125,7 @@ class MaintenanceTests(unittest.TestCase):
     @patch.object(m.sp, "run")
     def test_profile_notice(self, run):
         run.return_value.returncode = 0
-        with tempfile.TemporaryDirectory() as d, patch.object(m, "STATE", Path(d)):
+        with tempfile.TemporaryDirectory() as d, patch.multiple(m, STATE=Path(d), HOME=Path(d)):
             stamp = 1800000000
             expiry = m.datetime.fromtimestamp(stamp, m.timezone.utc).isoformat()
             (m.STATE / "installed-expiry").write_text(expiry)
@@ -134,4 +134,12 @@ class MaintenanceTests(unittest.TestCase):
             run.assert_not_called()
             m.remind(state, stamp - 48*3600)
             m.remind(state, stamp - 47*3600)
+            run.assert_called_once()
+            job = Path(d) / "Library/LaunchAgents/org.quietdock.renew.plist"
+            job.parent.mkdir(parents=True)
+            job.touch()
+            run.reset_mock()
+            m.remind({}, stamp - 25*3600)
+            run.assert_not_called()
+            m.remind({}, stamp - 24*3600)
             run.assert_called_once()

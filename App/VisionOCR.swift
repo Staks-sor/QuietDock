@@ -55,7 +55,13 @@ enum VisionOCR {
         return (rows.joined(separator: "\n"), recovered)
     }
 
+    private static let lock = NSLock()
+    private static var inFlight = 0
+    static var busy: Bool { lock.withLock { inFlight > 0 } }
+
     static func recognize(_ data: Data) -> Data {
+        lock.withLock { inFlight += 1 }
+        defer { lock.withLock { inFlight -= 1 } }
         func failure(_ message: String) -> Data {
             (try? JSONSerialization.data(withJSONObject: ["ok": false, "error": message])) ?? Data()
         }

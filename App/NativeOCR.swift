@@ -56,6 +56,7 @@ final class NativeOCR: @unchecked Sendable {
 }
 
 struct NativeOCRSection: View {
+    @Binding var keepSession: Bool
     @State private var choosing = false
     @State private var running = false
     @State private var done = 0
@@ -79,6 +80,7 @@ struct NativeOCRSection: View {
         } footer: {
             Text("До 32 файлов JPEG или PNG, каждый до 8 МиБ. Работает и при выключенном Linux. Оставьте приложение открытым.")
         }
+        .onChange(of: choosing || running || !text.isEmpty) { _, keep in keepSession = keep }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.jpeg, .png], allowsMultipleSelection: true) { result in
             switch result {
             case .failure(let error): text = error.localizedDescription

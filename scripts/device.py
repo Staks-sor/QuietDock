@@ -3,9 +3,11 @@
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import subprocess as sp
 import sys
+import tempfile
 
 PROJECT = "QuietDock.xcodeproj"
 PIN = Path.home() / "Library/Application Support/iPhone11Server/device"
@@ -68,6 +70,31 @@ def team():
     return select_team(subjects)
 
 
+def require_stopped(uid, bundle, *, allow_first_install=False):
+    if allow_first_install:
+        raw = sp.check_output(["xcrun", "devicectl", "device", "info", "apps",
+                               "--device", uid, "--bundle-id", bundle,
+                               "--quiet", "--json-output", "-"], timeout=35)
+        result = json.loads(raw).get("result", {})
+        if result.get("matchingBundleIdentifier") == bundle and result.get("apps") == []:
+            return
+    prefs = preferences(uid, bundle)
+    state = prefs.get("lastServerDisplay", {}).get("state")
+    if state == "stopped" or (state == "idle" and prefs.get("auto") is False):
+        return
+    raise ValueError("Установка отменена. Выключите Linux, дождитесь кода 0 и оставьте QuietDock открытым.")
+
+
+def preferences(uid, bundle):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "status.plist"
+        sp.run(["xcrun", "devicectl", "device", "copy", "from", "--device", uid,
+                "--domain-type", "appDataContainer", "--domain-identifier", bundle,
+                "--source", f"Library/Preferences/{bundle}.plist", "--destination", str(path)],
+               check=True, timeout=35, stdout=sp.DEVNULL)
+        return plistlib.loads(path.read_bytes())
+
+
 def build_install():
     uid = device()
     if not uid:
@@ -89,6 +116,7 @@ def build_install():
     sp.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True, timeout=60)
     if device() != uid:
         raise ValueError("Подключённое устройство изменилось. Установка отменена.")
+    require_stopped(uid, bundle, allow_first_install=True)
     sp.run(["xcrun", "devicectl", "device", "install", "app", "--device", uid,
             str(app)], check=True, timeout=300)
     print("QuietDock установлен. Откройте его на iPhone 11.", flush=True)
