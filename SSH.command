@@ -3,14 +3,14 @@
 set -eu
 cd "$(dirname "$0")"
 umask 077
-echo "QuietDock · Ubuntu на iPhone 11"
-echo "Дождитесь надписи «SSH включён». Если автозапуск SSH выключен, выберите «SSH 2225» до старта Ubuntu и нажмите «Включить SSH по ключу» после загрузки."
+echo "QuietDock · Linux на iPhone 11"
+echo "Дождитесь надписи «SSH включён». Если автозапуск SSH выключен, выберите «SSH 2225» до старта Linux и нажмите «Включить SSH по ключу» после загрузки."
 ip=${1:-}
 if [[ -z $ip && -f Build/iphone-ip ]]; then
     ip=$(cat Build/iphone-ip)
 fi
 if [[ -z $ip ]]; then
-    echo "Пароль Ubuntu не нужен. Скопируйте только цифры и точки после root@ с экрана QuietDock."
+    echo "Пароль Linux не нужен. Скопируйте только цифры и точки после root@ с экрана QuietDock."
     read -r -p "IP-адрес iPhone: " ip
 fi
 octet='(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'

@@ -53,7 +53,7 @@ need() {
 }
 need xcodegen cmake ninja make llvm lld meson pkgconf autoconf automake libtool bison flex rsync python
 export PATH="$(brew --prefix python)/libexec/bin:$PATH"
-stage="Docker для сборки Ubuntu"
+stage="Docker для сборки Linux"
 # Only build on a local Docker daemon. Do not select or modify remote hosts.
 local_engine() {
     command -v docker >/dev/null || return 1
@@ -90,7 +90,7 @@ if ! local_engine; then
     ln -sf "$(brew --prefix docker-buildx)/bin/docker-buildx" "$DOCKER_CONFIG/cli-plugins/docker-buildx"
     local_engine
 fi
-stage="Ubuntu, Kernarium и сборка для iOS"
+stage="Linux, Kernarium и сборка для iOS"
 export QD_SETUP=1
 bash build.command
 stage="проверка подписи и подключённого iPhone 11"

@@ -42,6 +42,8 @@ def run(mib, seconds, memory_only=False):
         raise SystemExit("Expected 64–1024 MiB and 10–300 seconds")
     expected = probe()
     before = available()
+    if before < mib + 192:
+        raise SystemExit("Insufficient guest headroom for this load")
     oom = counter("/proc/vmstat", "oom_kill")
     blocks = []
     for size in range(0, mib, 16):

@@ -14,7 +14,7 @@ cd Vendor/Kernarium
 packages=.build/kernarium-xcframeworks
 frameworks=(KRuntime_6_18_4K KosmicKrisp MesaEGL MesaGallium)
 patch="$root/scripts/image-only.patch"
-revision="$rev-$(shasum -a 256 < "$patch" | cut -d' ' -f1)"
+revision="$rev-compact1-$(shasum -a 256 < "$patch" | cut -d' ' -f1)"
 if [[ -f "$root/Build/runtime-revision" ]] && [[ $(cat "$root/Build/runtime-revision") == "$revision" ]]; then
     ready=1
     for name in "${frameworks[@]}"; do
@@ -128,7 +128,11 @@ Kernarium/scripts/package-ios-frameworks.sh --sdk device \
   --configure-arg -DQUIETDOCK_IMAGE_ONLY=ON \
   --configure-arg "-DUML_MAINLINE_618_KERNEL_ARTIFACT_DIR=$linux_bundle" \
   --configure-arg "-DUML_ANDROID17_KERNEL_ARTIFACT_DIR=$android_bundle" \
-  --configure-arg -DUML_AOT_MODE=OFF
+  --configure-arg -DUML_AOT_MODE=OFF \
+  --configure-arg "-DCMAKE_CXX_FLAGS_RELEASE=-Os -DNDEBUG" \
+  --configure-arg "-DCMAKE_OBJCXX_FLAGS_RELEASE=-Os -DNDEBUG" \
+  --configure-arg "-DCMAKE_C_FLAGS_RELEASE=-Os -DNDEBUG" \
+  --configure-arg "-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,-x,-unexported_symbol,_uml_arm64_gadget_*,-unexported_symbol,__Z*,-unexported_symbol,_epoxy_*"
 for name in "${frameworks[@]}"; do
     framework="$packages/$name.xcframework"
     test -x "$framework/ios-arm64/$name.framework/$name"

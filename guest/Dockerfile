@@ -14,15 +14,19 @@ RUN mkdir -p src && touch src/main.rs && cargo fetch --locked
 COPY agent/src ./src
 RUN cargo test --locked --offline && cargo build --locked --offline --release
 
-FROM ubuntu:24.04 AS guest
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    docker.io docker-compose-v2 containerd runc iptables iproute2 ca-certificates diffutils \
-    curl e2fsprogs util-linux tini python3-minimal python3 kmod openssh-server && \
-    rm -f /etc/ssh/ssh_host_* && \
-    if ! command -v docker; then apt-get install -y --no-install-recommends docker-cli; fi && \
-    docker compose version && dockerd --version && test -x /usr/bin/tini && \
-    update-alternatives --set iptables /usr/sbin/iptables-legacy && \
-    rm -rf /var/lib/apt/lists/* && mkdir -p /data /var/lib/docker /var/lib/containerd /work /etc/docker /opt/qd
+FROM alpine:3.23 AS guest
+RUN apk add --no-cache docker-engine docker-cli docker-cli-compose iptables-legacy \
+    iproute2-minimal ca-certificates curl e2fsprogs e2fsprogs-extra mount umount blkid \
+    bash tini kmod openssh-server openssh-keygen
+RUN rm -f /etc/ssh/ssh_host_* && \
+    for tool in iptables ip6tables; do \
+        for suffix in '' -save -restore; do \
+            test -x "/usr/sbin/$tool-legacy$suffix" && ln -sf "$tool-legacy$suffix" "/usr/sbin/$tool$suffix" || exit 1; \
+        done; \
+    done && \
+    iptables --version | grep -q legacy && \
+    mkdir -p /data /var/lib/docker /var/lib/containerd /work /etc/docker /opt/qd && \
+    docker compose version && dockerd --version && command -v tini
 COPY --from=tools /probe.tar /opt/qd/
 COPY --from=agent /agent/target/release/qd-agent /opt/qd/qd-agent
 COPY init compose.yaml sshd_config /opt/qd/

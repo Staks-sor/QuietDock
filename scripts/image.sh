@@ -27,6 +27,10 @@ docker export "$id" | docker run --rm -i --platform linux/arm64 -v "$temp:/out" 
   test -s opt/qd/sshd_config
   test -x opt/qd/qd-agent
   test -x usr/sbin/sshd
+  test -s etc/alpine-release
+  test -x sbin/tini
+  test -x usr/bin/dockerd
+  test ! -e usr/bin/python3
   if compgen -G "etc/ssh/ssh_host_*" >/dev/null; then exit 1; fi
   mkfs.erofs --quiet -d1 -b4096 -zzstd,level=8 -C32768 /out/server.erofs .
   fsck.erofs --extract /out/server.erofs

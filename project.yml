@@ -45,7 +45,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Доступ с других устройств к выбранному порту HTTP или SSH в Ubuntu."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Доступ с других устройств к выбранному порту HTTP или SSH в Linux."
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
 schemes:
   QuietDock:

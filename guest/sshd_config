@@ -2,7 +2,6 @@ HostKey /data/ssh/host_ed25519
 AuthorizedKeysFile /run/quietdock.pub
 AllowUsers root
 PermitRootLogin prohibit-password
-UsePAM yes
 AuthenticationMethods publickey
 PasswordAuthentication no
 KbdInteractiveAuthentication no

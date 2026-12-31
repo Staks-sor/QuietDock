@@ -168,7 +168,7 @@ pub fn start_ssh(key: &str) -> Result<String> {
     let line = public_key(key)?;
     let auth = "/run/quietdock.pub";
     if Path::new(auth).exists() {
-        return Err("Ключ уже задан. Для замены выключите Ubuntu.".into());
+        return Err("Ключ уже задан. Для замены выключите Linux.".into());
     }
     let host = "/data/ssh/host_ed25519";
     fs::DirBuilder::new()
@@ -200,7 +200,7 @@ pub fn start_ssh(key: &str) -> Result<String> {
         return Err(e);
     }
     Ok(format!(
-        "SSH включён до выключения Ubuntu. Отпечаток сервера\n{fingerprint}"
+        "SSH включён до выключения Linux. Отпечаток сервера\n{fingerprint}"
     ))
 }
 

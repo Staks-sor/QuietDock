@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -Eeuo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-export HOME=/work PYTHONDONTWRITEBYTECODE=1
+export HOME=/work
 fail() {
     echo "QuietDock: загрузка прервана ($1). Диск сохранён."
     while :; do sleep 300; done
@@ -56,4 +56,4 @@ ip route replace default via 10.0.2.2
 echo 1 >/proc/sys/net/ipv4/ip_forward
 cd /
 echo "QuietDock: запуск диспетчера"
-exec /usr/bin/tini -- /opt/qd/qd-agent
+exec tini -- /opt/qd/qd-agent

@@ -21,4 +21,4 @@ docker exec "$id" cat /data/ssh/host_ed25519.pub >>"$tmp/known_hosts"
 ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none \
     -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" \
     -i "$tmp/client" -p "${port##*:}" root@127.0.0.1 \
-    'set -e; test "$(id -u)" = 0; dpkg --print-architecture; cat /etc/issue; dockerd --version; docker compose version'
+    'set -e; test "$(id -u)" = 0; test "$(uname -m)" = aarch64; cat /etc/alpine-release; dockerd --version; docker compose version'

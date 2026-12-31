@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import SwiftUI
 import MetalKit
+import os
 import UniformTypeIdentifiers
 
 struct Container: Decodable, Identifiable {
@@ -68,6 +69,7 @@ struct Receipt: Decodable {
     private var savedBrightness: CGFloat?
     private weak var dimmedScreen: UIScreen?
     @Published var stopping = false
+    let memoryTest = ProcessInfo.processInfo.arguments.contains("--memory-test")
     @Published var ram = UserDefaults.standard.integer(forKey: "ram") == 0 ? 768 : UserDefaults.standard.integer(forKey: "ram") {
         didSet { UserDefaults.standard.set(ram, forKey: "ram") }
     }
@@ -145,10 +147,10 @@ struct Receipt: Decodable {
     var blocked: Bool { waiting || stopping || snapshot?.busy == true }
     var label: String {
         if stopped { return "Система остановлена" }
-        if stopping { return "Выключение Ubuntu" }
+        if stopping { return "Выключение Linux" }
         if !active { return "Сервер выключен" }
         if ready { return "Docker работает" }
-        return snapshot == nil ? "Ожидание Ubuntu" : "Ожидание Docker"
+        return snapshot == nil ? "Ожидание Linux" : "Ожидание Docker"
     }
     func start() {
         guard !active, !stopped, !starting else { return }
@@ -230,6 +232,10 @@ struct Receipt: Decodable {
             if throttled { thermal += " · низкий приоритет CPU" }
         }
         if previous != thermal { NSLog("QuietDock thermal: %@", thermal) }
+        if memoryTest && active {
+            NSLog("QuietDock footprint: %llu bytes", QDFootprintBytes())
+            NSLog("QuietDock headroom: %llu MiB", UInt64(os_proc_available_memory()) >> 20)
+        }
         if network == .local {
             address = "Только внутри Linux"
         } else if let ip = QDAddress() {
@@ -278,7 +284,7 @@ struct Receipt: Decodable {
                         }
                     }
                     if Date().timeIntervalSince(self.since) > 90 {
-                        self.message = "Нет связи с Ubuntu. Проверьте журнал загрузки."
+                        self.message = "Нет связи с Linux. Проверьте журнал загрузки."
                     } else if self.message.hasPrefix("Нет связи") { self.message = "" }
                 } else {
                     self.waiting = false
@@ -337,7 +343,7 @@ struct Dashboard: View {
                 Section {
                     Label(s.label, systemImage: s.ready ? "checkmark.circle.fill" : "server.rack")
                         .font(.title3.bold()).foregroundStyle(s.ready ? mint : Color.secondary)
-                    LabeledContent("Ubuntu 24.04", value: "ARM64 · \(s.ram) МиБ")
+                    LabeledContent("Alpine Linux 3.23", value: "ARM64 · \(s.ram) МиБ")
                     LabeledContent("Тепловой режим", value: s.thermal)
                     if s.active {
                         LabeledContent("Apple Vision · OCR", value: s.ocrReady ? "Подключено" : "Ожидание")
@@ -369,7 +375,7 @@ struct Dashboard: View {
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                         MonitorControl(monitor: s.monitor)
-                        Text("При сворачивании оставьте маленькое окно открытым. Без него или при блокировке iOS может приостановить Ubuntu.")
+                        Text("При сворачивании оставьте маленькое окно открытым. Без него или при блокировке iOS может приостановить Linux.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 } header: { Text("Узел 01  /  iPhone") }
@@ -378,13 +384,13 @@ struct Dashboard: View {
                     Section {
                         Toggle("Включать SSH автоматически", isOn: $s.automaticSSH)
                     } footer: {
-                        Text("При каждом запуске Ubuntu ключ Mac из mac.pub даст доступ root через порт 2225 на всех интерфейсах. Используйте в доверенной сети. Для закрытия текущего доступа выключите Ubuntu.")
+                        Text("При каждом запуске Linux ключ Mac из mac.pub даст доступ root через порт 2225 на всех интерфейсах. Используйте в доверенной сети. Для закрытия текущего доступа выключите Linux.")
                     }
                 }
                 if !s.active && !s.stopped {
                     Section {
                         Picker("Память Linux", selection: $s.ram) {
-                            ForEach([512, 768, 1024, 1536], id: \.self) { Text("\($0) МиБ") }
+                            ForEach([512, 768, 1024, 1536, 2048], id: \.self) { Text("\($0) МиБ") }
                         }
                         Picker("Доступ", selection: $s.network) {
                             Text("Только локально").tag(Server.Network.local)
@@ -407,16 +413,16 @@ struct Dashboard: View {
                                 Button("Включить SSH по ключу") { s.send("ssh", body: publicKey) }
                                     .disabled(s.blocked || !publicKey.hasPrefix("ssh-ed25519 "))
                             } else {
-                                Text("SSH включён до выключения Ubuntu. Отпечаток сервера")
+                                Text("SSH включён до выключения Linux. Отпечаток сервера")
                                 if let hash = s.sshConfirmation.split(whereSeparator: { $0.isWhitespace })
                                     .first(where: { $0.hasPrefix("SHA256:") }) {
                                     Text(String(hash)).font(.caption.monospaced()).lineLimit(1)
                                         .minimumScaleFactor(0.5).textSelection(.enabled)
                                 }
                             }
-                        } header: { Text("Доступ к Ubuntu") } footer: {
+                        } header: { Text("Доступ к Linux") } footer: {
                             if s.sshConfirmation.isEmpty {
-                                Text("Проверьте или вставьте открытый ключ Mac из файла .pub. Он даёт права root в Ubuntu до её выключения.")
+                                Text("Проверьте или вставьте открытый ключ Mac из файла .pub. Он даёт права root в Linux до его выключения.")
                             } else {
                                 Text("Перед первым входом сверьте отпечаток с показанным на Mac.")
                             }
@@ -457,7 +463,7 @@ struct Dashboard: View {
                         Text(state.result).font(.caption.monospaced()).textSelection(.enabled)
                     }
                     if !state.log.isEmpty { Text(state.log).font(.caption.monospaced()).textSelection(.enabled) }
-                    Button("Выключить Ubuntu", role: .destructive) { askStop = true }.disabled(s.blocked)
+                    Button("Выключить Linux", role: .destructive) { askStop = true }.disabled(s.blocked)
                 }
                 if !s.logs.isEmpty {
                     DisclosureGroup("Журнал загрузки") {
@@ -518,10 +524,10 @@ struct Dashboard: View {
                 } else if automaticDim && !s.dimmed && lastTouch.duration(to: .now) >= .seconds(60) {
                     s.dimmed = true
                 }
-                try? await Task.sleep(nanoseconds: s.dimmed ? 15_000_000_000 : 4_000_000_000)
+                try? await Task.sleep(nanoseconds: s.dimmed && !s.memoryTest ? 15_000_000_000 : 4_000_000_000)
             }
         }
-        .confirmationDialog("Остановить Docker и выключить Ubuntu?", isPresented: $askStop) {
+        .confirmationDialog("Остановить Docker и выключить Linux?", isPresented: $askStop) {
             Button("Выключить", role: .destructive) { s.send("shutdown") }
         }
         .fileImporter(isPresented: $importFile, allowedContentTypes: [.data]) { choice in

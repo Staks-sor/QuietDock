@@ -2,6 +2,7 @@
 #import "Bridge.h"
 #import "KernariumRuntimeLoader.h"
 #include <arpa/inet.h>
+#include <mach/mach.h>
 #include <ifaddrs.h>
 #include <unistd.h>
 #include <sys/socket.h>
@@ -24,8 +25,8 @@ NSString *QDPrepare(void (^console)(NSString *), int ram, BOOL lan, BOOL ssh) {
     fprintf(stderr, "QuietDock RAM: requested=%d MiB ceiling=%u MiB\n", ram, limit);
     if (!kernarium_runtime_loader_guest_memory_admitted(ram)) {
         if (limit < 512)
-            return @"iOS не выделила адресное пространство даже для 512 МиБ. Ubuntu не запущена.";
-        return [NSString stringWithFormat:@"Предел памяти Ubuntu на этом устройстве — %u МиБ. Выберите меньший объём.", limit];
+            return @"iOS не выделила адресное пространство даже для 512 МиБ. Linux не запущен.";
+        return [NSString stringWithFormat:@"Предел памяти Linux на этом устройстве — %u МиБ. Выберите меньший объём.", limit];
     }
     kernarium_runtime_loader_set_bounded_console_output_handler(nil,
         ^(NSData *d, uint64_t dropped, uint64_t epoch) {
@@ -50,6 +51,14 @@ int QDBoot(MTKView *view, NSString *image, NSString *dataPath, int ram) {
     b.data_layout = 2;
     b.use_jit = 0;
     return kernarium_runtime_loader_run(view, &b);
+}
+
+uint64_t QDFootprintBytes(void) {
+    task_vm_info_data_t info{};
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count)
+        != KERN_SUCCESS || count < TASK_VM_INFO_REV1_COUNT) return 0;
+    return info.phys_footprint;
 }
 
 int QDThrottle(BOOL enabled) {
