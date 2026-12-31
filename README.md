@@ -211,11 +211,16 @@ healthcheck:
 ```bash
 Build/env/bin/python3 scripts/maintenance.py configure
 Build/env/bin/python3 scripts/maintenance.py backup
+Build/env/bin/python3 scripts/maintenance.py rehearse
 Build/env/bin/python3 scripts/maintenance.py enable
 Build/env/bin/python3 scripts/maintenance.py report
 ```
 
-Команда configure копирует адрес и проверенную запись хоста. Повторите её при смене IP. Закрытый ключ остаётся в ~/.ssh/iphone11. Команда enable ставит локальный LaunchAgent org.quietdock.maintenance. После изменения скрипта повторите enable. Для отключения выполните команды ниже.
+Команда configure копирует адрес и проверенную запись хоста. Повторите её при смене IP. Закрытый ключ остаётся в ~/.ssh/iphone11.
+
+Команда `rehearse` вручную проверяет последнюю копию на Mac и через SSH распаковывает её в отдельный каталог на iPhone. Нужны уже установленный образ `quietdock/probe:1` и место для распаковки с запасом 256 МиБ. После сверки SHA-256 временный контейнер получает доступ к копии тома только для чтения. Скрипт проверяет ID в HTTP-ответе через локальный порт и удаляет временный контейнер и каталог. Рабочие данные остаются на месте. Проверка охватывает файлы архива и запуск пробы, восстановление всей системы в неё не входит.
+
+Команда enable ставит локальный LaunchAgent org.quietdock.maintenance. После изменения скрипта повторите enable. Для отключения выполните команды ниже.
 
 ```bash
 job="$HOME/Library/LaunchAgents/org.quietdock.maintenance.plist"

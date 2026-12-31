@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 import hashlib
 import io
+import json
+import os
 from pathlib import Path
 import subprocess as sp
 import tarfile
@@ -26,12 +28,73 @@ class MaintenanceTests(unittest.TestCase):
             archive = self.archive(Path(d), name)
             digest = hashlib.sha256(b"abc").hexdigest()
             manifest = hashlib.sha256(f"{digest}  {name}\n".encode()).hexdigest()
-            self.assertEqual(m.restore_check(archive, manifest), 1)
-            with self.assertRaises(ValueError):
-                m.restore_check(archive, "wrong")
-            with self.assertRaises(ValueError):
-                m.restore_check(self.archive(Path(d), "work/../../outside"), "wrong")
+            with archive.open("rb") as f:
+                self.assertEqual(m.restore_check(f, manifest), (1, 5))
+                with self.assertRaises(ValueError):
+                    m.restore_check(f, "wrong")
+            with self.archive(Path(d), "work/../../outside").open("rb") as f:
+                with self.assertRaisesRegex(ValueError, "Unexpected archive member"):
+                    m.restore_check(f, "wrong")
             self.assertEqual(list(Path(d).iterdir()), [archive])
+
+    def snapshot(self):
+        root = m.BACKUPS / "20261231T000000Z"
+        root.mkdir()
+        name = m.VOLUME + "/instance"
+        archive = self.archive(root, name)
+        digest = hashlib.sha256(b"abc").hexdigest()
+        info = dict(files=1, sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
+                    manifest=hashlib.sha256(f"{digest}  {name}\n".encode()).hexdigest())
+        entry = root / "metadata.json"
+        entry.write_text(json.dumps(info))
+        return entry, info
+
+    @patch.object(m, "ssh")
+    def test_invalid_backup_stays_on_mac(self, ssh):
+        with tempfile.TemporaryDirectory() as d, patch.multiple(m, STATE=Path(d), BACKUPS=Path(d)):
+            with self.assertRaisesRegex(ValueError, "No backup"):
+                m.rehearse()
+            entry, info = self.snapshot()
+            for bad in [[], dict(info, files=2), dict(info, manifest="wrong"), dict(info, sha256="wrong")]:
+                entry.write_text(json.dumps(bad))
+                with self.assertRaises(ValueError):
+                    m.rehearse()
+            ssh.assert_not_called()
+
+    @patch.object(m, "ssh")
+    def test_rehearsal_uses_private_copy_and_requires_probe(self, ssh):
+        with tempfile.TemporaryDirectory() as d, patch.multiple(m, STATE=Path(d), BACKUPS=Path(d)):
+            entry, info = self.snapshot()
+
+            def verify(command, source, timeout):
+                self.assertEqual(source.read(), (entry.parent / "data.tgz").read_bytes())
+                self.assertLess(command.index(info["manifest"]), command.index("docker create"))
+                self.assertIn(f"src=$tmp/{m.VOLUME},dst=/state,readonly", command)
+                self.assertIn("127.0.0.1::8080", command)
+                self.assertIn("trap cleanup EXIT", command)
+                return b"probe-ok\n"
+
+            ssh.side_effect = verify
+            with patch("builtins.print") as output:
+                m.rehearse()
+                output.assert_called_once()
+            ssh.side_effect = None
+            ssh.return_value = b""
+            with self.assertRaisesRegex(ValueError, "Restore mismatch"):
+                m.rehearse()
+
+    def test_rehearsal_does_not_block_observation(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(m, "STATE", Path(d)), \
+                patch.object(m.sys, "argv", ["maintenance.py", "rehearse"]), \
+                patch.object(os, "umask"), patch.object(m, "rehearse") as run:
+            with (m.STATE / "lock").open("a") as observer:
+                m.fcntl.flock(observer, m.fcntl.LOCK_EX)
+                m.main()
+                run.assert_called_once()
+            with (m.STATE / "rehearse.lock").open("a") as other:
+                m.fcntl.flock(other, m.fcntl.LOCK_EX)
+                with self.assertRaises(BlockingIOError):
+                    m.main()
 
     running = b"a"*64 + b" quietdock/probe:1 true false quietdock probe\n"
     ok = running + b"QuietDock OK " + b"b"*32 + b"\n"

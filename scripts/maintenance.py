@@ -29,14 +29,15 @@ test "$(hostname)" = quietdock
 grep -q '^/dev/ubdb1 /data ext4 ' /proc/mounts
 cd /data
 '''
-MANIFEST = GUARD + f'''
+FILE_DIGEST = f'''
 set -o pipefail
 test -z "$(find {ROOTS} ! -type f ! -type d -print -quit)"
 find {ROOTS} -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
 '''
+MANIFEST = GUARD + FILE_DIGEST
 
 
-def ssh(command, *, output=sp.PIPE, timeout=30):
+def ssh(command, *, output=sp.PIPE, source=None, timeout=30):
     ip = IPv4Address((STATE / "ip").read_text().strip())
     cmd = ["/usr/bin/ssh", "-T", "-F", "/dev/null", "-p", "2225",
            "-i", str(HOME / ".ssh/iphone11")]
@@ -46,19 +47,22 @@ def ssh(command, *, output=sp.PIPE, timeout=30):
                  "UpdateHostKeys=no", f'UserKnownHostsFile="{STATE / "known_hosts"}"'):
         cmd.extend(["-o", item])
     return sp.run(cmd + [f"root@{ip}", command], timeout=timeout, check=True,
-                  stdout=output, stderr=sp.PIPE).stdout
+                  stdin=source, stdout=output, stderr=sp.PIPE).stdout
 
 
-def restore_check(archive, expected):
+def restore_check(stream, expected):
     # Restore to disposable Mac storage. Refuse links, devices and traversal.
     with tempfile.TemporaryDirectory(dir=STATE) as folder:
         root = Path(folder)
-        with tarfile.open(archive, "r:gz") as src:
+        stream.seek(0)
+        kib = 0
+        with tarfile.open(fileobj=stream, mode="r:gz") as src:
             for obj in src:
                 name = obj.name
                 if (".." in Path(name).parts or not (obj.isfile() or obj.isdir())
                         or not any(name == r or name.startswith(r + "/") for r in ROOTS.split())):
                     raise ValueError("Unexpected archive member")
+                kib += (obj.size + 1023) // 1024 + 4
                 src.extract(obj, root, filter="data")
         files = sorted((p for p in root.rglob("*") if p.is_file()),
                        key=lambda p: bytes(p.relative_to(root)))
@@ -69,7 +73,23 @@ def restore_check(archive, expected):
             manifest.update(f"{digest}  {path.relative_to(root)}\n".encode())
         if not (root / VOLUME / "instance").is_file() or manifest.hexdigest() != expected:
             raise ValueError("Restored file list or content differs")
-        return len(files)
+        return len(files), kib
+
+
+def metadata(entry):
+    info = json.loads(entry.read_text())
+    if not isinstance(info, dict):
+        raise ValueError("Invalid backup metadata")
+    return info
+
+
+def verify_copy(stream, info):
+    if hashlib.file_digest(stream, "sha256").hexdigest() != info.get("sha256"):
+        raise ValueError("Archive changed")
+    count, kib = restore_check(stream, info.get("manifest"))
+    if count != info.get("files"):
+        raise ValueError("Unexpected file count")
+    return count, kib
 
 
 def backup():
@@ -78,13 +98,10 @@ def backup():
     entry = max(BACKUPS.glob("20*/metadata.json"), default=None)
     if entry:
         try:
-            info = json.loads(entry.read_text())
-            archive = entry.parent / "data.tgz"
+            info = metadata(entry)
             if info.get("manifest") == before:
-                with archive.open("rb") as f:
-                    if hashlib.file_digest(f, "sha256").hexdigest() != info.get("sha256"):
-                        raise ValueError("Archive changed")
-                count = restore_check(archive, before)
+                with (entry.parent / "data.tgz").open("rb") as f:
+                    count, _ = verify_copy(f, info)
                 print("Verified unchanged snapshot", entry.parent.name, count, "files")
                 return
         except (OSError, ValueError, tarfile.TarError, EOFError):
@@ -99,9 +116,9 @@ def backup():
             ssh(GUARD + f"tar -czf - {ROOTS}", output=f, timeout=900)
         if ssh(MANIFEST, timeout=180).split()[0].decode() != before:
             raise ValueError("Data changed during backup")
-        count = restore_check(archive, before)
         with archive.open("rb") as f:
             digest = hashlib.file_digest(f, "sha256").hexdigest()
+            count, _ = restore_check(f, before)
         info = dict(files=count, manifest=before, sha256=digest)
         (tmp / "metadata.json").write_text(json.dumps(info) + "\n")
         dest = BACKUPS / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -110,6 +127,55 @@ def backup():
     finally:
         if tmp.exists():
             shutil.rmtree(tmp)
+
+
+def rehearse():
+    """Verify the latest archive on the Mac and boot the probe on a disposable copy."""
+    entry = max(BACKUPS.glob("20*/metadata.json"), default=None)
+    if entry is None:
+        raise ValueError("No backup")
+    info = metadata(entry)
+    with (entry.parent / "data.tgz").open("rb") as stream:
+        count, kib = verify_copy(stream, info)
+        stream.seek(0)
+        command = GUARD + r"""
+umask 077
+set -o pipefail
+free=$(df -k /data | awk 'END {print $4}')
+test "$free" -gt REQUIRED_KIB
+tmp=$(mktemp -d /data/.qd-rehearse.XXXXXX)
+cid=
+cleanup() {
+    cd /
+    if test -n "$cid"; then docker rm -f "$cid" >/dev/null; fi
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP TERM INT
+cd "$tmp"
+tar -xzf -
+actual=$(
+""" + FILE_DIGEST + r"""
+)
+test "$actual" = "EXPECTED_DIGEST  -"
+test -f VOLUME_PATH/instance
+cid=$(docker create --pull never --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --pids-limit 16 -p 127.0.0.1::8080 --mount "type=bind,src=$tmp/VOLUME_PATH,dst=/state,readonly" \
+    --workdir /state quietdock/probe:1 /probe)
+docker start "$cid" >/dev/null
+address=$(docker port "$cid" 8080/tcp)
+case "$address" in 127.0.0.1:*) ;; *) exit 1 ;; esac
+response=$(curl --noproxy '*' -fsS --max-time 5 --retry 4 --retry-connrefused "http://$address/")
+test "$response" = "QuietDock OK $(cat VOLUME_PATH/instance)"
+echo probe-ok
+"""
+        command = command.replace("REQUIRED_KIB", str(kib + 262144)).replace("VOLUME_PATH", VOLUME)
+        # verify_copy matched this value to the locally recomputed SHA-256.
+        command = command.replace("EXPECTED_DIGEST", info["manifest"])
+        output = ssh(command, source=stream, timeout=900)
+    if output.splitlines() != [b"probe-ok"]:
+        raise ValueError("Restore mismatch")
+    print("Verified on iPhone", entry.parent.name, count, "files, HTTP and volume ID OK")
 
 
 def configure():
@@ -236,11 +302,14 @@ def main():
     os.umask(0o077)
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("configure", "backup", "tick", "enable", "report"))
+    parser.add_argument("action", choices=("configure", "backup", "tick", "enable", "report", "rehearse"))
     action = parser.parse_args().action
-    with (STATE / "lock").open("a") as lock:
+    # Published snapshots are immutable. Rehearsals can run alongside sampling.
+    lock_name = "rehearse.lock" if action == "rehearse" else "lock"
+    with (STATE / lock_name).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        {"configure": configure, "backup": backup, "tick": tick, "enable": enable, "report": report}[action]()
+        {"configure": configure, "backup": backup, "tick": tick, "enable": enable, "report": report,
+         "rehearse": rehearse}[action]()
 
 
 if __name__ == "__main__":
