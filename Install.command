@@ -14,7 +14,7 @@ echo "Локальный журнал $log"
 exec > >(tee -a "$log") 2>&1
 stage="проверка Xcode"
 trap 'echo "Прерван этап «${stage}». Журнал $log"' ERR
-export PATH="/opt/homebrew/bin:/opt/homebrew/opt/lld/bin:/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/opt/homebrew/opt/libtool/libexec/gnubin:$PATH"
+export PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/opt/homebrew/opt/lld/bin:/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/opt/homebrew/opt/libtool/libexec/gnubin:$PATH"
 if ! xcrun --sdk iphoneos --show-sdk-path >/dev/null 2>&1; then
     if [[ -d /Applications/Xcode.app/Contents/Developer ]]; then
         export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -53,6 +53,12 @@ need() {
 }
 need xcodegen cmake ninja make llvm lld meson pkgconf autoconf automake libtool bison flex rsync python
 export PATH="$(brew --prefix python)/libexec/bin:$PATH"
+stage="Rust для iPhone"
+if ! command -v rustup >/dev/null; then need rustup; fi
+if ! rustup show active-toolchain >/dev/null 2>&1; then
+    rustup toolchain install stable --profile minimal
+fi
+rustup target add aarch64-apple-ios
 stage="Docker для сборки Linux"
 # Only build on a local Docker daemon. Do not select or modify remote hosts.
 local_engine() {

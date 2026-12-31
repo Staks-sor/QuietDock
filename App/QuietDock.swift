@@ -73,6 +73,12 @@ struct Receipt: Decodable {
     @Published var ram = UserDefaults.standard.integer(forKey: "ram") == 0 ? 768 : UserDefaults.standard.integer(forKey: "ram") {
         didSet { UserDefaults.standard.set(ram, forKey: "ram") }
     }
+    @Published var cpus: Int = {
+        let saved = UserDefaults.standard.integer(forKey: "cpus")
+        return (2...4).contains(saved) ? saved : 2
+    }() {
+        didSet { UserDefaults.standard.set(cpus, forKey: "cpus") }
+    }
     enum Network { case local, http, ssh }
     @Published var network: Network = ProcessInfo.processInfo.arguments.contains("--ssh") ? .ssh : .local {
         didSet { if network != .ssh { automaticSSH = false } }
@@ -119,6 +125,7 @@ struct Receipt: Decodable {
     private var view: MTKView?
     private var inFlight = false
     private var throttled = false
+    private var resumeAfter: TimeInterval = 0
     private var since = Date()
     private let queue = DispatchQueue(label: "quietdock.vsock", qos: .utility)
     var ready: Bool { snapshot?.version.isEmpty == false }
@@ -173,6 +180,7 @@ struct Receipt: Decodable {
             disk = directory.appendingPathComponent("data.img").path
         } catch { message = error.localizedDescription; return }
         let memory = Int32(ram)
+        let processors = Int32(cpus)
         if let reason = QDPrepare({ [weak self] line in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -189,7 +197,7 @@ struct Receipt: Decodable {
         since = Date()
         updateDisplay(foreground: true)
         let worker = Thread { [weak self] in
-            let code = QDBoot(surface, image, disk, memory)
+            let code = QDBoot(surface, image, disk, memory, processors)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.watchProximity(false)
@@ -216,7 +224,7 @@ struct Receipt: Decodable {
         }
     }
 
-    func tick() {
+    func adjustHeat() {
         let state = ProcessInfo.processInfo.thermalState
         let previous = thermal
         switch state {
@@ -227,11 +235,17 @@ struct Receipt: Decodable {
         @unknown default: thermal = "—"
         }
         if active {
-            let reduce = state == .serious || state == .critical
+            let now = ProcessInfo.processInfo.systemUptime
+            if state == .serious || state == .critical { resumeAfter = now + 30 }
+            let reduce = now < resumeAfter
             if reduce != throttled && QDThrottle(reduce) > 0 { throttled = reduce }
             if throttled { thermal += " · низкий приоритет CPU" }
         }
         if previous != thermal { NSLog("QuietDock thermal: %@", thermal) }
+    }
+
+    func tick() {
+        adjustHeat()
         if memoryTest && active {
             NSLog("QuietDock footprint: %llu bytes", QDFootprintBytes())
             NSLog("QuietDock headroom: %llu MiB", UInt64(os_proc_available_memory()) >> 20)
@@ -343,7 +357,7 @@ struct Dashboard: View {
                 Section {
                     Label(s.label, systemImage: s.ready ? "checkmark.circle.fill" : "server.rack")
                         .font(.title3.bold()).foregroundStyle(s.ready ? mint : Color.secondary)
-                    LabeledContent("Alpine Linux 3.23", value: "ARM64 · \(s.ram) МиБ")
+                    LabeledContent("Alpine Linux 3.23", value: "ARM64 · \(s.cpus) CPU · \(s.ram) МиБ")
                     LabeledContent("Тепловой режим", value: s.thermal)
                     if s.active {
                         LabeledContent("Apple Vision · OCR", value: s.ocrReady ? "Подключено" : "Ожидание")
@@ -391,6 +405,9 @@ struct Dashboard: View {
                     Section {
                         Picker("Память Linux", selection: $s.ram) {
                             ForEach([512, 768, 1024, 1536, 2048], id: \.self) { Text("\($0) МиБ") }
+                        }
+                        Picker("Виртуальные CPU", selection: $s.cpus) {
+                            ForEach(2...4, id: \.self) { Text(String($0)) }
                         }
                         Picker("Доступ", selection: $s.network) {
                             Text("Только локально").tag(Server.Network.local)
@@ -465,6 +482,7 @@ struct Dashboard: View {
                     if !state.log.isEmpty { Text(state.log).font(.caption.monospaced()).textSelection(.enabled) }
                     Button("Выключить Linux", role: .destructive) { askStop = true }.disabled(s.blocked)
                 }
+                NativeOCRSection()
                 if !s.logs.isEmpty {
                     DisclosureGroup("Журнал загрузки") {
                         Text(s.logs).font(.caption2.monospaced()).textSelection(.enabled)
@@ -484,6 +502,9 @@ struct Dashboard: View {
         }
         .statusBarHidden(s.dimmed)
         .persistentSystemOverlays(s.dimmed ? .hidden : .automatic)
+        .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+            s.adjustHeat()
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.proximityStateDidChangeNotification)) { _ in
             s.proximityChanged()
         }

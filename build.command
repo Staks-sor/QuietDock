@@ -3,15 +3,19 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || { echo "Нужен Mac с Apple Silicon и Xcode."; exit 1; }
-export PATH="/opt/homebrew/bin:/opt/homebrew/opt/lld/bin:/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/opt/homebrew/opt/libtool/libexec/gnubin:$PATH"
+export PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/opt/homebrew/opt/lld/bin:/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/opt/homebrew/opt/libtool/libexec/gnubin:$PATH"
 if [[ -z ${DEVELOPER_DIR:-} && -d /Applications/Xcode.app/Contents/Developer ]]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 missing=""
-for name in git xcodebuild xcodegen brew python3 docker cmake ninja gmake meson ld.lld pkg-config autoreconf bison flex rsync; do
+for name in git rustc xcodebuild xcodegen brew python3 docker cmake ninja gmake meson ld.lld pkg-config autoreconf bison flex rsync; do
     command -v "$name" >/dev/null || missing="$missing $name"
 done
 if [[ -n $missing ]]; then echo "Не хватает утилит:$missing. См. README.md"; exit 1; fi
+if ! compgen -G "$(rustc --target aarch64-apple-ios --print target-libdir)/libstd-*.rlib" >/dev/null; then
+    echo "Нужна библиотека Rust для iPhone. Выполните rustup target add aarch64-apple-ios."
+    exit 1
+fi
 xcrun --sdk iphoneos --show-sdk-version
 endpoint=${DOCKER_HOST:-}
 if [[ -z $endpoint || -n ${DOCKER_CONTEXT:-} ]]; then
@@ -25,6 +29,7 @@ if [[ ! -x Build/env/bin/python3 ]]; then python3 -m venv Build/env; fi
 source Build/env/bin/activate
 python3 -m pip install -q mako packaging pyyaml
 python3 -m unittest discover -s tests
+bash scripts/check-native.sh
 export UML_MESA_PYTHON="$PWD/Build/env/bin/python3"
 bash scripts/image.sh
 bash scripts/runtime.sh

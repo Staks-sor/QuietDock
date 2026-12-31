@@ -70,9 +70,11 @@ enum VisionOCR {
                               "box": [rect.minX, 1 - rect.maxY, rect.width, rect.height]])
             }
             let ms = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+            let text = readingOrder(items)
             let result: [String: Any] = [
                 "ok": true, "engine": "Apple Vision", "languages": request.recognitionLanguages,
-                "duration_ms": ms, "text": readingOrder(items), "lines": lines
+                "duration_ms": ms, "text": text, "lines": lines,
+                "incomplete_rows": InvoiceReview.incompleteRows(text)
             ]
             let reply = try JSONSerialization.data(withJSONObject: result)
             guard reply.count <= 1 << 20 else { return failure("Слишком много текста. Разделите документ.") }

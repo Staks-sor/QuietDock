@@ -21,6 +21,8 @@ display_result() {
 data=sys.stdin.buffer.read()
 if data:
     result=json.loads(data)
+    if result.get("incomplete_rows"):
+        print("⚠ Проверьте неполные строки:",len(result["incomplete_rows"]),file=sys.stderr)
     print(result["text"] if result.get("ok") else result["error"])'
     else
         cat

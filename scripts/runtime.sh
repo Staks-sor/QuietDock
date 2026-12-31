@@ -14,7 +14,9 @@ cd Vendor/Kernarium
 packages=.build/kernarium-xcframeworks
 frameworks=(KRuntime_6_18_4K KosmicKrisp MesaEGL MesaGallium)
 patch="$root/scripts/image-only.patch"
-revision="$rev-compact1-$(shasum -a 256 < "$patch" | cut -d' ' -f1)"
+profile="$root/scripts/server.fragment"
+profile_id=$(shasum -a 256 < "$profile" | cut -c1-12)
+revision="$rev-compact1-$profile_id-$(shasum -a 256 < "$patch" | cut -d' ' -f1)"
 if [[ -f "$root/Build/runtime-revision" ]] && [[ $(cat "$root/Build/runtime-revision") == "$revision" ]]; then
     ready=1
     for name in "${frameworks[@]}"; do
@@ -61,9 +63,15 @@ export CMAKE_BUILD_PARALLEL_LEVEL=${CMAKE_BUILD_PARALLEL_LEVEL:-4}
 export UML_KERNEL_JOBS=${UML_KERNEL_JOBS:-4}
 # The replay has a local Git suffix. Keep the upstream release IDs reserved
 # for upstream bundles and select our own through the supported CMake inputs.
-release="quietdock-${rev:0:12}"
+base_release="quietdock-${rev:0:12}"
 out="$PWD/.build/kernel/artifacts"
 for product in linux android; do
+    release=$base_release
+    build="$dir/build-$product"
+    if [[ $product == linux ]]; then
+        release="$base_release-$profile_id"
+        build="$dir/build-qdserver"
+    fi
     desc="$line/artifacts/accepted-4k.env"
     if [[ $product == android ]]; then desc="$line/artifacts/accepted-android-4k.env"; fi
     # Values from the pinned upstream tree.
@@ -86,10 +94,24 @@ for product in linux android; do
     tools="$(brew --prefix llvm)/bin"
     export UML_KERNEL_CC="$tools/clang" UML_KERNEL_HOST_CC="$tools/clang"
     export UML_KERNEL_LD="$(command -v ld.lld)"
-    "$line/build/build-kernel.sh" --product "$product" --build "$dir/build-$product"
-    python3 "$line/build/publish-artifact.py" --product "$product" --source "$dir/linux" \
-      --build "$dir/build-$product" --output-root "$out" --release-id "$release" \
-      --objcopy "$tools/llvm-objcopy"
+    (
+        if [[ $product == linux ]]; then
+            # Keep the upstream checkout and Android policy intact.
+            stage=$(mktemp -d "$dir/QuietDockKernel.XXXXXX")
+            trap 'rm -rf "$stage"' EXIT
+            cp -R kernel "$stage/"
+            cp "$profile" "$stage/$line/config/mainline.fragment"
+            mkdir -p "$stage/.build"
+            for input in dependencies .build/dependencies darwin scripts; do
+                ln -s "$PWD/$input" "$stage/$input"
+            done
+            cd "$stage"
+        fi
+        "$line/build/build-kernel.sh" --product "$product" --build "$build"
+        python3 "$line/build/publish-artifact.py" --product "$product" --source "$dir/linux" \
+          --build "$build" --output-root "$out" --release-id "$release" \
+          --objcopy "$tools/llvm-objcopy"
+    )
 done
 "$deps/prepare.sh" --product ios-network
 "$deps/build-ios-network.sh" --platform ios

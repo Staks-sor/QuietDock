@@ -38,12 +38,12 @@ NSString *QDPrepare(void (^console)(NSString *), int ram, BOOL lan, BOOL ssh) {
     return nil;
 }
 
-int QDBoot(MTKView *view, NSString *image, NSString *dataPath, int ram) {
+int QDBoot(MTKView *view, NSString *image, NSString *dataPath, int ram, int cpus) {
     kernarium_runtime_boot b{};
     b.struct_size = sizeof b;
     b.width = 640; b.height = 480; b.dots_per_inch = 160;
     b.guest_memory_mib = ram;
-    b.guest_processor_count = 2;
+    b.guest_processor_count = cpus;
     b.image_path = image.fileSystemRepresentation;
     b.image_init = "/opt/qd/init";
     b.data_disk_path = dataPath.fileSystemRepresentation;

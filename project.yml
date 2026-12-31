@@ -16,6 +16,14 @@ targets:
       - path: Vendor/Kernarium/GuestHost/Sources/GuestPictureInPicture.swift
       - path: Build/server.erofs
         buildPhase: resources
+    preBuildScripts:
+      - name: Native Rust OCR queue
+        script: 'bash "$SRCROOT/scripts/native.sh" "$DERIVED_FILE_DIR"'
+        inputFiles:
+          - $(SRCROOT)/native/queue.rs
+          - $(SRCROOT)/scripts/native.sh
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/libquietnative.a
     dependencies:
       - framework: Vendor/Kernarium/.build/kernarium-xcframeworks/KRuntime_6_18_4K.xcframework
         embed: true
@@ -33,6 +41,8 @@ targets:
         SUPPORTED_PLATFORMS: iphoneos
         SUPPORTS_MACCATALYST: NO
         SWIFT_OBJC_BRIDGING_HEADER: App/Bridge.h
+        LIBRARY_SEARCH_PATHS: '$(inherited) "$(DERIVED_FILE_DIR)"'
+        OTHER_LDFLAGS: '$(inherited) -lquietnative'
         SWIFT_VERSION: "5.0"
         SWIFT_STRICT_CONCURRENCY: minimal
         CLANG_CXX_LANGUAGE_STANDARD: "c++20"

@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+@main
+struct ReviewTests {
+    static func main() {
+        let header = "Артикул\tНаименование\tКол-во\tЦена\tСумма"
+        let complete = "12345\tБумага A4\t1\t159,33\t159,33"
+        let incomplete = "42084\tНожницы\t293,12\t2051,84"
+        let empty = "15120\tБумага цветная\t\t137,61\t1238,49"
+        let text = [header, complete, incomplete, empty, "Итого к оплате", "Конец"].joined(separator: "\n")
+        precondition(InvoiceReview.incompleteRows(text) == [incomplete, empty])
+        precondition(InvoiceReview.incompleteRows(complete).isEmpty)
+        print("Invoice review OK")
+    }
+}
