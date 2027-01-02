@@ -25,7 +25,7 @@ index 5254df7..7e5f830 100644
      if(KERNARIUM_RUNTIME_X86_64_GUEST)
          uml_select_boot_base(x86_64 _kernarium_boot_base)
 diff --git a/Kernarium/Runtime/KernariumRuntime.mm b/Kernarium/Runtime/KernariumRuntime.mm
-index 7a3696b..6d4744e 100644
+index 7a3696b..0fe4dfd 100644
 --- a/Kernarium/Runtime/KernariumRuntime.mm
 +++ b/Kernarium/Runtime/KernariumRuntime.mm
 @@ -147,7 +147,7 @@
@@ -37,7 +37,21 @@ index 7a3696b..6d4744e 100644
  /* The accepted aarch64 boot base archive and the generic per-run /init
   * (tools/rootfs/boot-ramdisk), linked in beside the kernel. */
  extern const unsigned char uml_boot_base_start[]
-@@ -1620,6 +1620,7 @@ void appendKernelCommandLine(
+@@ -575,6 +575,13 @@ void publishConsoleOutput(const void* buffer, std::size_t length)
+                     std::to_string(error));
+             }
+         }
++#if defined(QUIETDOCK_IMAGE_ONLY)
++        if (const char* web = std::getenv("QUIETDOCK_WEB_FORWARD"); web && *web) {
++            const int error = uml_slirp_net_add_forward(context_, web);
++            if (error != 0)
++                std::fprintf(stderr, "QuietDock web forward failed (%d)\n", error);
++        }
++#endif
+     }
+
+     ~AppNetwork()
+@@ -1620,6 +1627,7 @@ void appendKernelCommandLine(
          : "fbcon=font:VGA8x16";
  }
 
@@ -45,7 +59,7 @@ index 7a3696b..6d4744e 100644
  /* A Linux guest boots the embedded base archive and a segment holding the
   * generic per-run /init and these parameters: the image read-only beneath an
   * overlay whose writable layer is a fresh ext4 filesystem on the overlay
-@@ -1711,6 +1712,7 @@ void appendKernelCommandLine(
+@@ -1711,6 +1719,7 @@ void appendKernelCommandLine(
      std::filesystem::path path_;
  };
  #endif
@@ -53,7 +67,7 @@ index 7a3696b..6d4744e 100644
 
  } // namespace
 
-@@ -1898,7 +1900,7 @@ void sayBootloaderConsumed()
+@@ -1898,7 +1907,7 @@ void sayBootloaderConsumed()
  public:
      RestartableGuest(
          GuestRequest request,
@@ -62,7 +76,7 @@ index 7a3696b..6d4744e 100644
          std::shared_ptr<uml::virtio::SharedMemoryRegions> sharedMemoryRegions,
          AppNetwork& network)
          : request_(std::move(request))
-@@ -1966,8 +1968,8 @@ bool startBoot(unsigned restarts, [[maybe_unused]] bool retry) override
+@@ -1966,8 +1975,8 @@ bool startBoot(unsigned restarts, [[maybe_unused]] bool retry) override
              /* Ends the old guest's connection, which resets its device and
               * its renderer, and opens the next one. The hold on the request
               * gate carries over, which is why the loop waited for it. */
@@ -73,7 +87,7 @@ index 7a3696b..6d4744e 100644
              boot_ = buildBoot();
              return true;
          } catch (const std::exception& error) {
-@@ -2059,7 +2061,8 @@ bool runEnd(kernarium::restart::RunEnd& end) override
+@@ -2059,7 +2068,8 @@ bool runEnd(kernarium::restart::RunEnd& end) override
      void stopBoot() noexcept override
      {
          boot_.reset();
@@ -83,7 +97,7 @@ index 7a3696b..6d4744e 100644
  #if KERNARIUM_AUTOMATION_HARNESS && !KERNARIUM_RUNTIME_ANDROID_GUEST
          if (request_.automation != nullptr)
              request_.automation->stopRelay();
-@@ -2270,9 +2273,10 @@ void booted(unsigned restarts, bool answered) noexcept override
+@@ -2270,9 +2280,10 @@ void booted(unsigned restarts, bool answered) noexcept override
              arguments.emplace_back("ubd1=" + request_.overlayPath);
          }
  #endif
@@ -97,7 +111,7 @@ index 7a3696b..6d4744e 100644
  #if KERNARIUM_RUNTIME_ANDROID_GUEST
          /* Android's vendor policy labels the battery's sysfs path by its
           * position among the Virtio devices
-@@ -2574,7 +2578,7 @@ void chooseAndroidBoot(unsigned restarts)
+@@ -2574,7 +2585,7 @@ void chooseAndroidBoot(unsigned restarts)
 
      const GuestRequest request_;
      std::optional<kernarium::translations::Store> translations_;
@@ -106,7 +120,7 @@ index 7a3696b..6d4744e 100644
      const std::shared_ptr<uml::virtio::SharedMemoryRegions>
          sharedMemoryRegions_;
      AppNetwork& network_;
-@@ -2977,8 +2981,13 @@ int runtimeRun(
+@@ -2977,8 +2988,13 @@ int runtimeRun(
              return status;
  #else
          const auto shapes = kernarium::imageboot::shapesOf(boot);
@@ -121,7 +135,7 @@ index 7a3696b..6d4744e 100644
              !refusal.empty()) {
              std::fprintf(stderr, "Kernarium: %s\n", refusal.c_str());
              return -UML_EMULATOR_INVALID_ARGUMENT;
-@@ -3160,28 +3169,37 @@ int runtimeRun(
+@@ -3160,28 +3176,37 @@ int runtimeRun(
              const uml::platform::apple::AutoreleaseScope gpuPool;
              /* The display outlives the guest: the GPU service keeps the view and
               * the frame mirror, and hands each boot its own connection. */
@@ -178,7 +192,7 @@ index 7a3696b..6d4744e 100644
              /* The generic Linux boot's initrd, systemd target and automation
               * payload; an image boot has none of them. */
              std::optional<RunInitrd> initrd;
-@@ -3230,7 +3248,7 @@ int runtimeRun(
+@@ -3230,7 +3255,7 @@ int runtimeRun(
              /* Every boot's device services end before guest RAM is released. */
              RestartableGuest guest {
                  std::move(request),
@@ -187,7 +201,7 @@ index 7a3696b..6d4744e 100644
                  sharedMemoryRegions,
                  network};
  #if KERNARIUM_RUNTIME_ANDROID_GUEST
-@@ -3274,7 +3292,9 @@ int runtimeRun(
+@@ -3274,7 +3299,9 @@ int runtimeRun(
                   * flushes what the last guest left open, a hold is applied to the
                   * next guest's GPU, and a stop reaches the loop. */
                  ActiveEmulatorRegistration registration {emulator.get()};
@@ -198,7 +212,7 @@ index 7a3696b..6d4744e 100644
                  const VcpuQosForRun qosForRun;
  #if KERNARIUM_RUNTIME_HARDWARE_INPUT
                  const ActiveHardwareInputRun hardwareInputRequests;
-@@ -3586,8 +3606,10 @@ int runtimePortForwardStates(kernarium_runtime_port_forward_state* states, size_
+@@ -3586,8 +3613,10 @@ int runtimePortForwardStates(kernarium_runtime_port_forward_state* states, size_
 
  int runtimeCheckPortForwards()
  {

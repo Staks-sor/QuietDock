@@ -1,0 +1,405 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="735" viewBox="0 0 1000 735">
+<title>QuietDock · скорость HTTP при нагреве на iPhone 11</title>
+<style>text{font-family:Arial,sans-serif;fill:#162d40;font-size:15px}.h{font-size:23px;font-weight:bold}.t{font-size:30px;font-weight:bold}.m{fill:#4d6272}</style>
+<rect width="1000" height="735" fill="white"/>
+<text x="34" y="46" class="t">QuietDock · iPhone 11</text>
+<text x="34" y="77" class="m">Тысяч запросов в секунду  /  Rust  /  8 клиентов внутри Linux</text>
+<rect x="600" y="42" width="20" height="20" rx="4" fill="#e5f6ef"/>
+<text x="629" y="58" text-anchor="start" class="">Норма</text>
+<rect x="725" y="42" width="20" height="20" rx="4" fill="#fff1c8"/>
+<text x="754" y="58" text-anchor="start" class="">Тёплый</text>
+<rect x="850" y="42" width="20" height="20" rx="4" fill="#ffd9d6"/>
+<text x="879" y="58" text-anchor="start" class="">Нагрев</text>
+<text x="34" y="113" text-anchor="start" class="h">1   Длительная нагрузка до 205-й секунды, затем короткие проверки</text>
+<rect x="80.0" y="133" width="190.43594594594595" height="193" fill="#e5f6ef"/>
+<rect x="270.43594594594595" y="133" width="282.1621621621622" height="193" fill="#fff1c8"/>
+<rect x="552.5981081081081" y="133" width="293.91891891891896" height="193" fill="#ffd9d6"/>
+<rect x="846.5170270270271" y="133" width="11.780270270270194" height="193" fill="#fff1c8"/>
+<rect x="858.2972972972973" y="133" width="91.70270270270271" height="193" fill="#e5f6ef"/>
+<text x="65" y="331.0" text-anchor="end" class="m">0</text>
+<path d="M80 326.0H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="289.3333333333333" text-anchor="end" class="m">10</text>
+<path d="M80 284.3333333333333H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="247.66666666666669" text-anchor="end" class="m">20</text>
+<path d="M80 242.66666666666669H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="206.0" text-anchor="end" class="m">30</text>
+<path d="M80 201.0H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="164.33333333333334" text-anchor="end" class="m">40</text>
+<path d="M80 159.33333333333334H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="80.0" y="349" text-anchor="middle" class="m">0 с</text>
+<text x="221.0810810810811" y="349" text-anchor="middle" class="m">60 с</text>
+<text x="362.1621621621622" y="349" text-anchor="middle" class="m">120 с</text>
+<text x="503.2432432432433" y="349" text-anchor="middle" class="m">180 с</text>
+<text x="644.3243243243244" y="349" text-anchor="middle" class="m">240 с</text>
+<text x="785.4054054054054" y="349" text-anchor="middle" class="m">300 с</text>
+<text x="926.4864864864866" y="349" text-anchor="middle" class="m">360 с</text>
+<circle cx="80.0" cy="193.3" r="3" fill="#135b96"><title>0.0 с · 31,858 запр./с</title></circle>
+<path d="M80.0 193.3L84.8 178.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="84.8" cy="178.1" r="3" fill="#135b96"><title>2.1 с · 35,507 запр./с</title></circle>
+<path d="M84.8 178.1L89.6 171.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="89.6" cy="171.3" r="3" fill="#135b96"><title>4.1 с · 37,131 запр./с</title></circle>
+<path d="M89.6 171.3L94.4 171.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="94.4" cy="171.5" r="3" fill="#135b96"><title>6.1 с · 37,092 запр./с</title></circle>
+<path d="M94.4 171.5L99.2 182.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="99.2" cy="182.7" r="3" fill="#135b96"><title>8.2 с · 34,387 запр./с</title></circle>
+<path d="M99.2 182.7L104.0 180.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="104.0" cy="180.0" r="3" fill="#135b96"><title>10.2 с · 35,033 запр./с</title></circle>
+<path d="M104.0 180.0L108.8 180.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="108.8" cy="180.9" r="3" fill="#135b96"><title>12.3 с · 34,829 запр./с</title></circle>
+<path d="M108.8 180.9L113.6 182.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="113.6" cy="182.8" r="3" fill="#135b96"><title>14.3 с · 34,358 запр./с</title></circle>
+<path d="M113.6 182.8L118.4 185.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="118.4" cy="185.7" r="3" fill="#135b96"><title>16.3 с · 33,683 запр./с</title></circle>
+<path d="M118.4 185.7L123.2 185.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="123.2" cy="185.6" r="3" fill="#135b96"><title>18.4 с · 33,701 запр./с</title></circle>
+<path d="M123.2 185.6L128.0 182.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="128.0" cy="182.8" r="3" fill="#135b96"><title>20.4 с · 34,371 запр./с</title></circle>
+<path d="M128.0 182.8L132.8 185.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="132.8" cy="185.8" r="3" fill="#135b96"><title>22.4 с · 33,638 запр./с</title></circle>
+<path d="M132.8 185.8L137.6 185.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="137.6" cy="185.0" r="3" fill="#135b96"><title>24.5 с · 33,849 запр./с</title></circle>
+<path d="M137.6 185.0L142.4 184.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="142.4" cy="184.8" r="3" fill="#135b96"><title>26.5 с · 33,883 запр./с</title></circle>
+<path d="M142.4 184.8L147.2 192.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="147.2" cy="192.4" r="3" fill="#135b96"><title>28.6 с · 32,057 запр./с</title></circle>
+<path d="M147.2 192.4L152.0 187.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="152.0" cy="187.1" r="3" fill="#135b96"><title>30.6 с · 33,332 запр./с</title></circle>
+<path d="M152.0 187.1L156.8 186.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="156.8" cy="186.9" r="3" fill="#135b96"><title>32.6 с · 33,375 запр./с</title></circle>
+<path d="M156.8 186.9L161.6 191.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="161.6" cy="191.3" r="3" fill="#135b96"><title>34.7 с · 32,317 запр./с</title></circle>
+<path d="M161.6 191.3L166.4 193.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="166.4" cy="193.1" r="3" fill="#135b96"><title>36.7 с · 31,897 запр./с</title></circle>
+<path d="M166.4 193.1L171.2 196.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="171.2" cy="196.1" r="3" fill="#135b96"><title>38.8 с · 31,172 запр./с</title></circle>
+<path d="M171.2 196.1L176.0 194.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="176.0" cy="194.4" r="3" fill="#135b96"><title>40.8 с · 31,585 запр./с</title></circle>
+<path d="M176.0 194.4L180.8 197.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="180.8" cy="197.6" r="3" fill="#135b96"><title>42.9 с · 30,820 запр./с</title></circle>
+<path d="M180.8 197.6L185.6 197.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="185.6" cy="197.8" r="3" fill="#135b96"><title>44.9 с · 30,773 запр./с</title></circle>
+<path d="M185.6 197.8L190.4 194.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="190.4" cy="194.9" r="3" fill="#135b96"><title>47.0 с · 31,453 запр./с</title></circle>
+<path d="M190.4 194.9L195.2 195.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="195.2" cy="195.5" r="3" fill="#135b96"><title>49.0 с · 31,332 запр./с</title></circle>
+<path d="M195.2 195.5L200.0 198.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="200.0" cy="198.1" r="3" fill="#135b96"><title>51.0 с · 30,693 запр./с</title></circle>
+<path d="M200.0 198.1L204.8 207.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="204.8" cy="207.1" r="3" fill="#135b96"><title>53.1 с · 28,528 запр./с</title></circle>
+<path d="M204.8 207.1L209.6 196.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="209.6" cy="196.8" r="3" fill="#135b96"><title>55.1 с · 31,001 запр./с</title></circle>
+<path d="M209.6 196.8L214.4 199.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="214.4" cy="199.0" r="3" fill="#135b96"><title>57.2 с · 30,478 запр./с</title></circle>
+<path d="M214.4 199.0L219.2 201.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="219.2" cy="201.3" r="3" fill="#135b96"><title>59.2 с · 29,928 запр./с</title></circle>
+<path d="M219.2 201.3L224.0 221.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="224.0" cy="221.3" r="3" fill="#135b96"><title>61.3 с · 25,138 запр./с</title></circle>
+<path d="M224.0 221.3L228.8 202.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="228.8" cy="202.6" r="3" fill="#135b96"><title>63.3 с · 29,610 запр./с</title></circle>
+<path d="M228.8 202.6L233.6 203.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="233.6" cy="203.8" r="3" fill="#135b96"><title>65.3 с · 29,323 запр./с</title></circle>
+<path d="M233.6 203.8L238.4 202.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="238.4" cy="202.9" r="3" fill="#135b96"><title>67.4 с · 29,538 запр./с</title></circle>
+<path d="M238.4 202.9L243.3 205.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="243.3" cy="205.5" r="3" fill="#135b96"><title>69.4 с · 28,930 запр./с</title></circle>
+<path d="M243.3 205.5L248.1 201.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="248.1" cy="201.2" r="3" fill="#135b96"><title>71.5 с · 29,944 запр./с</title></circle>
+<path d="M248.1 201.2L252.9 203.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="252.9" cy="203.3" r="3" fill="#135b96"><title>73.5 с · 29,455 запр./с</title></circle>
+<path d="M252.9 203.3L257.7 207.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="257.7" cy="207.6" r="3" fill="#135b96"><title>75.6 с · 28,408 запр./с</title></circle>
+<path d="M257.7 207.6L262.5 208.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="262.5" cy="208.2" r="3" fill="#135b96"><title>77.6 с · 28,260 запр./с</title></circle>
+<path d="M262.5 208.2L267.3 207.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="267.3" cy="207.5" r="3" fill="#135b96"><title>79.6 с · 28,438 запр./с</title></circle>
+<path d="M267.3 207.5L272.1 203.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="272.1" cy="203.3" r="3" fill="#135b96"><title>81.7 с · 29,456 запр./с</title></circle>
+<path d="M272.1 203.3L276.9 210.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="276.9" cy="210.9" r="3" fill="#135b96"><title>83.7 с · 27,628 запр./с</title></circle>
+<path d="M276.9 210.9L281.7 209.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="281.7" cy="209.1" r="3" fill="#135b96"><title>85.8 с · 28,053 запр./с</title></circle>
+<path d="M281.7 209.1L286.5 203.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="286.5" cy="203.9" r="3" fill="#135b96"><title>87.8 с · 29,301 запр./с</title></circle>
+<path d="M286.5 203.9L291.3 207.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="291.3" cy="207.6" r="3" fill="#135b96"><title>89.9 с · 28,405 запр./с</title></circle>
+<path d="M291.3 207.6L296.1 208.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="296.1" cy="208.6" r="3" fill="#135b96"><title>91.9 с · 28,186 запр./с</title></circle>
+<path d="M296.1 208.6L300.9 207.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="300.9" cy="207.3" r="3" fill="#135b96"><title>94.0 с · 28,483 запр./с</title></circle>
+<path d="M300.9 207.3L305.7 209.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="305.7" cy="209.4" r="3" fill="#135b96"><title>96.0 с · 27,978 запр./с</title></circle>
+<path d="M305.7 209.4L310.6 203.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="310.6" cy="203.7" r="3" fill="#135b96"><title>98.1 с · 29,349 запр./с</title></circle>
+<path d="M310.6 203.7L315.4 213.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="315.4" cy="213.3" r="3" fill="#135b96"><title>100.1 с · 27,040 запр./с</title></circle>
+<path d="M315.4 213.3L320.2 208.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="320.2" cy="208.0" r="3" fill="#135b96"><title>102.1 с · 28,332 запр./с</title></circle>
+<path d="M320.2 208.0L325.0 210.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="325.0" cy="210.6" r="3" fill="#135b96"><title>104.2 с · 27,696 запр./с</title></circle>
+<path d="M325.0 210.6L329.8 210.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="329.8" cy="210.3" r="3" fill="#135b96"><title>106.2 с · 27,764 запр./с</title></circle>
+<path d="M329.8 210.3L334.6 208.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="334.6" cy="208.6" r="3" fill="#135b96"><title>108.3 с · 28,176 запр./с</title></circle>
+<path d="M334.6 208.6L339.4 210.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="339.4" cy="210.5" r="3" fill="#135b96"><title>110.3 с · 27,731 запр./с</title></circle>
+<path d="M339.4 210.5L344.2 209.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="344.2" cy="209.1" r="3" fill="#135b96"><title>112.4 с · 28,062 запр./с</title></circle>
+<path d="M344.2 209.1L349.0 210.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="349.0" cy="210.9" r="3" fill="#135b96"><title>114.4 с · 27,617 запр./с</title></circle>
+<path d="M349.0 210.9L353.9 208.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="353.9" cy="208.1" r="3" fill="#135b96"><title>116.5 с · 28,307 запр./с</title></circle>
+<path d="M353.9 208.1L358.7 208.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="358.7" cy="208.4" r="3" fill="#135b96"><title>118.5 с · 28,219 запр./с</title></circle>
+<path d="M358.7 208.4L363.5 206.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="363.5" cy="206.5" r="3" fill="#135b96"><title>120.6 с · 28,688 запр./с</title></circle>
+<path d="M363.5 206.5L368.3 223.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="368.3" cy="223.6" r="3" fill="#135b96"><title>122.6 с · 24,573 запр./с</title></circle>
+<path d="M368.3 223.6L373.1 211.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="373.1" cy="211.1" r="3" fill="#135b96"><title>124.6 с · 27,569 запр./с</title></circle>
+<path d="M373.1 211.1L377.9 211.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="377.9" cy="211.1" r="3" fill="#135b96"><title>126.7 с · 27,564 запр./с</title></circle>
+<path d="M377.9 211.1L382.7 209.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="382.7" cy="209.8" r="3" fill="#135b96"><title>128.7 с · 27,877 запр./с</title></circle>
+<path d="M382.7 209.8L387.5 214.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="387.5" cy="214.6" r="3" fill="#135b96"><title>130.8 с · 26,727 запр./с</title></circle>
+<path d="M387.5 214.6L392.3 210.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="392.3" cy="210.8" r="3" fill="#135b96"><title>132.8 с · 27,642 запр./с</title></circle>
+<path d="M392.3 210.8L397.1 209.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="397.1" cy="209.8" r="3" fill="#135b96"><title>134.9 с · 27,892 запр./с</title></circle>
+<path d="M397.1 209.8L401.9 211.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="401.9" cy="211.1" r="3" fill="#135b96"><title>136.9 с · 27,572 запр./с</title></circle>
+<path d="M401.9 211.1L406.8 217.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="406.8" cy="217.6" r="3" fill="#135b96"><title>139.0 с · 26,009 запр./с</title></circle>
+<path d="M406.8 217.6L411.6 211.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="411.6" cy="211.6" r="3" fill="#135b96"><title>141.0 с · 27,457 запр./с</title></circle>
+<path d="M411.6 211.6L416.4 230.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="416.4" cy="230.7" r="3" fill="#135b96"><title>143.1 с · 22,871 запр./с</title></circle>
+<path d="M416.4 230.7L421.2 211.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="421.2" cy="211.2" r="3" fill="#135b96"><title>145.1 с · 27,562 запр./с</title></circle>
+<path d="M421.2 211.2L426.0 207.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="426.0" cy="207.0" r="3" fill="#135b96"><title>147.1 с · 28,568 запр./с</title></circle>
+<path d="M426.0 207.0L430.8 210.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="430.8" cy="210.9" r="3" fill="#135b96"><title>149.2 с · 27,633 запр./с</title></circle>
+<path d="M430.8 210.9L435.6 210.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="435.6" cy="210.0" r="3" fill="#135b96"><title>151.2 с · 27,841 запр./с</title></circle>
+<path d="M435.6 210.0L440.4 211.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="440.4" cy="211.5" r="3" fill="#135b96"><title>153.3 с · 27,482 запр./с</title></circle>
+<path d="M440.4 211.5L445.2 212.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="445.2" cy="212.2" r="3" fill="#135b96"><title>155.3 с · 27,321 запр./с</title></circle>
+<path d="M445.2 212.2L450.0 207.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="450.0" cy="207.4" r="3" fill="#135b96"><title>157.4 с · 28,453 запр./с</title></circle>
+<path d="M450.0 207.4L454.8 213.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="454.8" cy="213.3" r="3" fill="#135b96"><title>159.4 с · 27,036 запр./с</title></circle>
+<path d="M454.8 213.3L459.6 210.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="459.6" cy="210.4" r="3" fill="#135b96"><title>161.5 с · 27,743 запр./с</title></circle>
+<path d="M459.6 210.4L464.5 210.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="464.5" cy="210.8" r="3" fill="#135b96"><title>163.5 с · 27,657 запр./с</title></circle>
+<path d="M464.5 210.8L469.3 209.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="469.3" cy="209.0" r="3" fill="#135b96"><title>165.6 с · 28,083 запр./с</title></circle>
+<path d="M469.3 209.0L474.1 208.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="474.1" cy="208.7" r="3" fill="#135b96"><title>167.6 с · 28,143 запр./с</title></circle>
+<path d="M474.1 208.7L478.9 212.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="478.9" cy="212.9" r="3" fill="#135b96"><title>169.6 с · 27,145 запр./с</title></circle>
+<path d="M478.9 212.9L483.7 210.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="483.7" cy="210.2" r="3" fill="#135b96"><title>171.7 с · 27,791 запр./с</title></circle>
+<path d="M483.7 210.2L488.5 212.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="488.5" cy="212.2" r="3" fill="#135b96"><title>173.7 с · 27,301 запр./с</title></circle>
+<path d="M488.5 212.2L493.3 213.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="493.3" cy="213.6" r="3" fill="#135b96"><title>175.8 с · 26,982 запр./с</title></circle>
+<path d="M493.3 213.6L498.1 211.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="498.1" cy="211.4" r="3" fill="#135b96"><title>177.8 с · 27,514 запр./с</title></circle>
+<path d="M498.1 211.4L502.9 207.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="502.9" cy="207.8" r="3" fill="#135b96"><title>179.9 с · 28,370 запр./с</title></circle>
+<path d="M502.9 207.8L507.7 211.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="507.7" cy="211.1" r="3" fill="#135b96"><title>181.9 с · 27,564 запр./с</title></circle>
+<path d="M507.7 211.1L512.5 224.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="512.5" cy="224.1" r="3" fill="#135b96"><title>184.0 с · 24,460 запр./с</title></circle>
+<path d="M512.5 224.1L517.3 212.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="517.3" cy="212.1" r="3" fill="#135b96"><title>186.0 с · 27,339 запр./с</title></circle>
+<path d="M517.3 212.1L522.1 211.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="522.1" cy="211.5" r="3" fill="#135b96"><title>188.0 с · 27,472 запр./с</title></circle>
+<path d="M522.1 211.5L527.0 212.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="527.0" cy="212.6" r="3" fill="#135b96"><title>190.1 с · 27,209 запр./с</title></circle>
+<path d="M527.0 212.6L531.8 213.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="531.8" cy="213.2" r="3" fill="#135b96"><title>192.1 с · 27,072 запр./с</title></circle>
+<path d="M531.8 213.2L536.6 213.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="536.6" cy="213.9" r="3" fill="#135b96"><title>194.2 с · 26,911 запр./с</title></circle>
+<path d="M536.6 213.9L541.4 211.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="541.4" cy="211.1" r="3" fill="#135b96"><title>196.2 с · 27,571 запр./с</title></circle>
+<path d="M541.4 211.1L546.2 211.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="546.2" cy="211.0" r="3" fill="#135b96"><title>198.3 с · 27,606 запр./с</title></circle>
+<path d="M546.2 211.0L551.0 310.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="551.0" cy="310.1" r="3" fill="#135b96"><title>200.3 с · 3,814 запр./с</title></circle>
+<path d="M551.0 310.1L556.1 310.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="556.1" cy="310.9" r="3" fill="#135b96"><title>202.5 с · 3,614 запр./с</title></circle>
+<circle cx="568.5" cy="311.5" r="3" fill="#135b96"><title>207.7 с · 3,475 запр./с</title></circle>
+<path d="M568.5 311.5L576.4 312.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="576.4" cy="312.6" r="3" fill="#135b96"><title>211.1 с · 3,206 запр./с</title></circle>
+<path d="M576.4 312.6L584.2 310.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="584.2" cy="310.9" r="3" fill="#135b96"><title>214.4 с · 3,628 запр./с</title></circle>
+<path d="M584.2 310.9L592.0 313.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="592.0" cy="313.6" r="3" fill="#135b96"><title>217.7 с · 2,974 запр./с</title></circle>
+<path d="M592.0 313.6L599.8 313.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="599.8" cy="313.5" r="3" fill="#135b96"><title>221.1 с · 3,001 запр./с</title></circle>
+<path d="M599.8 313.5L607.7 321.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="607.7" cy="321.0" r="3" fill="#135b96"><title>224.4 с · 1,206 запр./с</title></circle>
+<path d="M607.7 321.0L615.6 311.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="615.6" cy="311.1" r="3" fill="#135b96"><title>227.8 с · 3,588 запр./с</title></circle>
+<path d="M615.6 311.1L623.4 313.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="623.4" cy="313.0" r="3" fill="#135b96"><title>231.1 с · 3,114 запр./с</title></circle>
+<path d="M623.4 313.0L631.2 311.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="631.2" cy="311.1" r="3" fill="#135b96"><title>234.4 с · 3,572 запр./с</title></circle>
+<path d="M631.2 311.1L639.1 312.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="639.1" cy="312.8" r="3" fill="#135b96"><title>237.8 с · 3,173 запр./с</title></circle>
+<path d="M639.1 312.8L647.0 308.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="647.0" cy="308.5" r="3" fill="#135b96"><title>241.1 с · 4,193 запр./с</title></circle>
+<path d="M647.0 308.5L654.8 311.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="654.8" cy="311.6" r="3" fill="#135b96"><title>244.5 с · 3,463 запр./с</title></circle>
+<path d="M654.8 311.6L662.6 317.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="662.6" cy="317.5" r="3" fill="#135b96"><title>247.8 с · 2,049 запр./с</title></circle>
+<path d="M662.6 317.5L670.5 309.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="670.5" cy="309.7" r="3" fill="#135b96"><title>251.1 с · 3,914 запр./с</title></circle>
+<path d="M670.5 309.7L678.3 308.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="678.3" cy="308.5" r="3" fill="#135b96"><title>254.5 с · 4,210 запр./с</title></circle>
+<path d="M678.3 308.5L686.2 314.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="686.2" cy="314.2" r="3" fill="#135b96"><title>257.8 с · 2,830 запр./с</title></circle>
+<path d="M686.2 314.2L693.9 312.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="693.9" cy="312.0" r="3" fill="#135b96"><title>261.1 с · 3,372 запр./с</title></circle>
+<path d="M693.9 312.0L701.8 312.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="701.8" cy="312.3" r="3" fill="#135b96"><title>264.4 с · 3,277 запр./с</title></circle>
+<path d="M701.8 312.3L709.6 302.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="709.6" cy="302.3" r="3" fill="#135b96"><title>267.8 с · 5,685 запр./с</title></circle>
+<path d="M709.6 302.3L717.3 310.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="717.3" cy="310.1" r="3" fill="#135b96"><title>271.0 с · 3,826 запр./с</title></circle>
+<path d="M717.3 310.1L725.2 312.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="725.2" cy="312.6" r="3" fill="#135b96"><title>274.4 с · 3,216 запр./с</title></circle>
+<path d="M725.2 312.6L733.1 313.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="733.1" cy="313.3" r="3" fill="#135b96"><title>277.8 с · 3,038 запр./с</title></circle>
+<path d="M733.1 313.3L741.1 313.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="741.1" cy="313.3" r="3" fill="#135b96"><title>281.1 с · 3,046 запр./с</title></circle>
+<path d="M741.1 313.3L749.0 316.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="749.0" cy="316.4" r="3" fill="#135b96"><title>284.5 с · 2,315 запр./с</title></circle>
+<path d="M749.0 316.4L756.9 311.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="756.9" cy="311.8" r="3" fill="#135b96"><title>287.9 с · 3,412 запр./с</title></circle>
+<path d="M756.9 311.8L764.8 307.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="764.8" cy="307.8" r="3" fill="#135b96"><title>291.2 с · 4,372 запр./с</title></circle>
+<path d="M764.8 307.8L772.7 311.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="772.7" cy="311.4" r="3" fill="#135b96"><title>294.6 с · 3,505 запр./с</title></circle>
+<path d="M772.7 311.4L780.6 313.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="780.6" cy="313.2" r="3" fill="#135b96"><title>298.0 с · 3,079 запр./с</title></circle>
+<path d="M780.6 313.2L788.5 286.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="788.5" cy="286.9" r="3" fill="#135b96"><title>301.3 с · 9,377 запр./с</title></circle>
+<path d="M788.5 286.9L796.3 312.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="796.3" cy="312.7" r="3" fill="#135b96"><title>304.6 с · 3,198 запр./с</title></circle>
+<path d="M796.3 312.7L804.2 311.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="804.2" cy="311.5" r="3" fill="#135b96"><title>308.0 с · 3,471 запр./с</title></circle>
+<path d="M804.2 311.5L812.0 315.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="812.0" cy="315.3" r="3" fill="#135b96"><title>311.3 с · 2,570 запр./с</title></circle>
+<path d="M812.0 315.3L819.9 311.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="819.9" cy="311.6" r="3" fill="#135b96"><title>314.7 с · 3,459 запр./с</title></circle>
+<path d="M819.9 311.6L827.8 312.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="827.8" cy="312.3" r="3" fill="#135b96"><title>318.0 с · 3,287 запр./с</title></circle>
+<path d="M827.8 312.3L835.7 312.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="835.7" cy="312.1" r="3" fill="#135b96"><title>321.4 с · 3,325 запр./с</title></circle>
+<circle cx="928.5" cy="156.4" r="3" fill="#135b96"><title>360.9 с · 40,699 запр./с</title></circle>
+<text x="80" y="380" text-anchor="start" class="m">После 321-й секунды был перерыв в замерах. Последняя точка — отдельная проверка.</text>
+<text x="34" y="428" text-anchor="start" class="h">2   Тестовый сигнал нагрева, одинаковые короткие проверки</text>
+<rect x="80.0" y="448" width="176.98922750339125" height="193" fill="#e5f6ef"/>
+<rect x="256.98922750339125" y="448" width="0.07938838060977105" height="193" fill="#fff1c8"/>
+<rect x="257.068615884001" y="448" width="1.2350485518292658" height="193" fill="#e5f6ef"/>
+<rect x="258.3036644358303" y="448" width="51.685956436463414" height="193" fill="#fff1c8"/>
+<rect x="309.9896208722937" y="448" width="106.11847722914638" height="193" fill="#ffd9d6"/>
+<rect x="416.1080981014401" y="448" width="53.023964703292734" height="193" fill="#fff1c8"/>
+<rect x="469.1320628047328" y="448" width="480.8679371952672" height="193" fill="#e5f6ef"/>
+<text x="65" y="646.0" text-anchor="end" class="m">0</text>
+<path d="M80 641.0H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="604.3333333333334" text-anchor="end" class="m">10</text>
+<path d="M80 599.3333333333334H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="562.6666666666666" text-anchor="end" class="m">20</text>
+<path d="M80 557.6666666666666H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="521.0" text-anchor="end" class="m">30</text>
+<path d="M80 516.0H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="65" y="479.33333333333337" text-anchor="end" class="m">40</text>
+<path d="M80 474.33333333333337H950" stroke="#bfd3d6" stroke-dasharray="3 4"/>
+<text x="80.0" y="664" text-anchor="middle" class="m">0 с</text>
+<text x="186.09756097560975" y="664" text-anchor="middle" class="m">10 с</text>
+<text x="292.1951219512195" y="664" text-anchor="middle" class="m">20 с</text>
+<text x="398.2926829268293" y="664" text-anchor="middle" class="m">30 с</text>
+<text x="504.390243902439" y="664" text-anchor="middle" class="m">40 с</text>
+<text x="610.4878048780488" y="664" text-anchor="middle" class="m">50 с</text>
+<text x="716.5853658536586" y="664" text-anchor="middle" class="m">60 с</text>
+<text x="822.6829268292682" y="664" text-anchor="middle" class="m">70 с</text>
+<text x="928.780487804878" y="664" text-anchor="middle" class="m">80 с</text>
+<circle cx="80.0" cy="473.7" r="3" fill="#135b96"><title>0.0 с · 40,142 запр./с</title></circle>
+<path d="M80.0 473.7L103.5 491.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="103.5" cy="491.3" r="3" fill="#135b96"><title>2.2 с · 35,919 запр./с</title></circle>
+<path d="M103.5 491.3L127.0 491.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="127.0" cy="491.4" r="3" fill="#135b96"><title>4.4 с · 35,910 запр./с</title></circle>
+<path d="M127.0 491.4L150.6 492.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="150.6" cy="492.4" r="3" fill="#135b96"><title>6.7 с · 35,657 запр./с</title></circle>
+<path d="M150.6 492.4L174.1 531.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="174.1" cy="531.4" r="3" fill="#135b96"><title>8.9 с · 26,304 запр./с</title></circle>
+<path d="M174.1 531.4L197.6 503.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="197.6" cy="503.6" r="3" fill="#135b96"><title>11.1 с · 32,965 запр./с</title></circle>
+<path d="M197.6 503.6L221.1 487.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="221.1" cy="487.6" r="3" fill="#135b96"><title>13.3 с · 36,808 запр./с</title></circle>
+<path d="M221.1 487.6L244.7 495.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="244.7" cy="495.1" r="3" fill="#135b96"><title>15.5 с · 35,019 запр./с</title></circle>
+<path d="M244.7 495.1L268.2 500.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="268.2" cy="500.0" r="3" fill="#135b96"><title>17.7 с · 33,848 запр./с</title></circle>
+<path d="M268.2 500.0L291.7 501.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="291.7" cy="501.2" r="3" fill="#135b96"><title>20.0 с · 33,552 запр./с</title></circle>
+<path d="M291.7 501.2L315.2 613.9" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="315.2" cy="613.9" r="3" fill="#135b96"><title>22.2 с · 6,502 запр./с</title></circle>
+<path d="M315.2 613.9L339.6 626.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="339.6" cy="626.5" r="3" fill="#135b96"><title>24.5 с · 3,490 запр./с</title></circle>
+<path d="M339.6 626.5L363.9 620.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="363.9" cy="620.8" r="3" fill="#135b96"><title>26.8 с · 4,848 запр./с</title></circle>
+<path d="M363.9 620.8L388.3 609.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="388.3" cy="609.0" r="3" fill="#135b96"><title>29.1 с · 7,677 запр./с</title></circle>
+<path d="M388.3 609.0L412.8 620.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="412.8" cy="620.7" r="3" fill="#135b96"><title>31.4 с · 4,882 запр./с</title></circle>
+<path d="M412.8 620.7L437.3 625.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="437.3" cy="625.7" r="3" fill="#135b96"><title>33.7 с · 3,680 запр./с</title></circle>
+<path d="M437.3 625.7L461.9 617.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="461.9" cy="617.1" r="3" fill="#135b96"><title>36.0 с · 5,746 запр./с</title></circle>
+<path d="M461.9 617.1L487.1 627.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="487.1" cy="627.0" r="3" fill="#135b96"><title>38.4 с · 3,367 запр./с</title></circle>
+<path d="M487.1 627.0L512.0 625.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="512.0" cy="625.5" r="3" fill="#135b96"><title>40.7 с · 3,731 запр./с</title></circle>
+<path d="M512.0 625.5L536.8 626.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="536.8" cy="626.3" r="3" fill="#135b96"><title>43.1 с · 3,516 запр./с</title></circle>
+<path d="M536.8 626.3L562.0 632.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="562.0" cy="632.2" r="3" fill="#135b96"><title>45.4 с · 2,107 запр./с</title></circle>
+<path d="M562.0 632.2L587.1 633.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="587.1" cy="633.2" r="3" fill="#135b96"><title>47.8 с · 1,869 запр./с</title></circle>
+<path d="M587.1 633.2L612.2 626.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="612.2" cy="626.8" r="3" fill="#135b96"><title>50.2 с · 3,418 запр./с</title></circle>
+<path d="M612.2 626.8L637.0 626.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="637.0" cy="626.6" r="3" fill="#135b96"><title>52.5 с · 3,467 запр./с</title></circle>
+<path d="M637.0 626.6L661.9 627.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="661.9" cy="627.3" r="3" fill="#135b96"><title>54.8 с · 3,278 запр./с</title></circle>
+<path d="M661.9 627.3L686.5 626.2" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="686.5" cy="626.2" r="3" fill="#135b96"><title>57.2 с · 3,547 запр./с</title></circle>
+<path d="M686.5 626.2L711.0 552.7" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="711.0" cy="552.7" r="3" fill="#135b96"><title>59.5 с · 21,200 запр./с</title></circle>
+<path d="M711.0 552.7L735.3 492.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="735.3" cy="492.6" r="3" fill="#135b96"><title>61.8 с · 35,608 запр./с</title></circle>
+<path d="M735.3 492.6L758.8 485.6" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="758.8" cy="485.6" r="3" fill="#135b96"><title>64.0 с · 37,299 запр./с</title></circle>
+<path d="M758.8 485.6L782.4 489.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="782.4" cy="489.8" r="3" fill="#135b96"><title>66.2 с · 36,299 запр./с</title></circle>
+<path d="M782.4 489.8L805.9 528.1" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="805.9" cy="528.1" r="3" fill="#135b96"><title>68.4 с · 27,102 запр./с</title></circle>
+<path d="M805.9 528.1L829.4 493.8" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="829.4" cy="493.8" r="3" fill="#135b96"><title>70.6 с · 35,320 запр./с</title></circle>
+<path d="M829.4 493.8L853.0 508.0" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="853.0" cy="508.0" r="3" fill="#135b96"><title>72.9 с · 31,928 запр./с</title></circle>
+<path d="M853.0 508.0L876.5 518.3" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="876.5" cy="518.3" r="3" fill="#135b96"><title>75.1 с · 29,439 запр./с</title></circle>
+<path d="M876.5 518.3L900.1 514.5" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="900.1" cy="514.5" r="3" fill="#135b96"><title>77.3 с · 30,348 запр./с</title></circle>
+<path d="M900.1 514.5L923.7 489.4" fill="none" stroke="#135b96" stroke-width="2.4"/>
+<circle cx="923.7" cy="489.4" r="3" fill="#135b96"><title>79.5 с · 36,375 запр./с</title></circle>
+<text x="80" y="704" text-anchor="start" class="m">Фон показывает состояние, которое iOS сообщала приложениям. Точки отмечают начало проб.</text>
+</svg>

@@ -16,6 +16,7 @@ struct Snapshot: Decodable {
 struct Request: Encodable {
     let op: String
     var body: String?
+    var percent: Int?
 }
 struct Receipt: Decodable {
     let ok: Bool?
@@ -86,6 +87,10 @@ struct Receipt: Decodable {
     @Published var network: Network = ProcessInfo.processInfo.arguments.contains("--ssh") ? .ssh : .local {
         didSet { if network != .ssh { automaticSSH = false } }
     }
+    @Published var webIP = UserDefaults.standard.string(forKey: "webIP") {
+        didSet { UserDefaults.standard.set(webIP, forKey: "webIP") }
+    }
+    private(set) var boundWebIP: String?
     // Only the USB-provisioned public key can be remembered. Replacing it
     // never authorizes a different Mac without a new opt-in.
     let macKey: String
@@ -117,6 +122,10 @@ struct Receipt: Decodable {
             if !macKey.isEmpty && approved == macKey {
                 network = .ssh
                 automaticSSH = true
+                if let ip = WebAccess.binding(wifi: QDAddress(),
+                    approved: ProcessInfo.processInfo.environment["QUIETDOCK_WEB_WIFI"], ssh: true) {
+                    webIP = ip
+                }
             } else {
                 UserDefaults.standard.removeObject(forKey: "approvedSSHKey")
             }
@@ -128,7 +137,10 @@ struct Receipt: Decodable {
     private var view: MTKView?
     private var inFlight = false
     private var throttled = false
-    private var resumeAfter: TimeInterval = 0
+    private var budget = ThermalBudget()
+    private var appliedBudget: Int? = 100
+    private var budgetPending = false
+    private let heatLog = Logger(subsystem: "org.quietdock", category: "thermal")
     private var since = Date()
     private let queue = DispatchQueue(label: "quietdock.vsock", qos: .utility)
     var ready: Bool { snapshot?.version.isEmpty == false }
@@ -185,12 +197,13 @@ struct Receipt: Decodable {
         } catch { message = error.localizedDescription; return }
         let memory = Int32(ram)
         let processors = Int32(cpus)
+        boundWebIP = WebAccess.binding(wifi: QDAddress(), approved: webIP, ssh: network == .ssh)
         if let reason = QDPrepare({ [weak self] line in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.logs = String((self.logs + line).suffix(12000))
             }
-        }, memory, network == .http, network == .ssh) { message = reason; return }
+        }, memory, network == .http, network == .ssh, boundWebIP) { message = reason; return }
         let surface = MTKView(frame: CGRect(x: 0, y: 0, width: 640, height: 480), device: gpu)
         surface.isPaused = true
         surface.autoResizeDrawable = false
@@ -229,24 +242,51 @@ struct Receipt: Decodable {
         }
     }
 
-    func adjustHeat() {
+    func adjustHeat(retry: Bool = true) {
         let state = ProcessInfo.processInfo.thermalState
-        let previous = thermal
+        var label: String
         switch state {
-        case .nominal: thermal = "Норма"
-        case .fair: thermal = "Тёплый"
-        case .serious: thermal = "Нагрев"
-        case .critical: thermal = "Критично"
-        @unknown default: thermal = "—"
+        case .nominal: label = "Норма"
+        case .fair: label = "Тёплый"
+        case .serious: label = "Нагрев"
+        case .critical: label = "Критично"
+        @unknown default: label = "—"
         }
-        if active {
+        if active && !stopping {
             let now = ProcessInfo.processInfo.systemUptime
-            if state == .serious || state == .critical { resumeAfter = now + 30 }
-            let reduce = now < resumeAfter
-            if reduce != throttled && QDThrottle(reduce) > 0 { throttled = reduce }
-            if throttled { thermal += " · низкий приоритет CPU" }
+            budget.update(state, now: now)
+            let reduce = budget.needsBackground(at: now, failed: appliedBudget == nil)
+            if reduce != throttled {
+                let changed = QDThrottle(reduce)
+                if changed > 0 { throttled = reduce }
+                heatLog.notice("background=\(reduce) carriers=\(changed)")
+            }
+            let target = budget.percent
+            if appliedBudget != target && !budgetPending && retry {
+                budgetPending = true
+                var packet = (try? JSONEncoder().encode(Request(op: "budget", percent: target))) ?? Data()
+                packet.append(10)
+                let request = packet
+                queue.async { [weak self] in
+                    let reply = QDExchange(request)
+                    let ok = reply.flatMap { try? JSONDecoder().decode(Receipt.self, from: $0) }?.ok == true
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        self.budgetPending = false
+                        self.appliedBudget = ok ? target : nil
+                        self.adjustHeat(retry: ok)
+                    }
+                }
+            }
+            if let appliedBudget {
+                label += " · CPU " + String(appliedBudget) + "%"
+            } else { label += " · лимит не подтверждён" }
+            if throttled { label += " · низкий приоритет CPU" }
         }
-        if previous != thermal { NSLog("QuietDock thermal: %@", thermal) }
+        if thermal != label {
+            thermal = label
+            heatLog.notice("QuietDock thermal: \(label, privacy: .public)")
+        }
     }
 
     func tick() {
@@ -413,6 +453,25 @@ struct Dashboard: View {
                         Text("При каждом запуске Linux ключ Mac из mac.pub даст доступ root через порт 2225 на всех интерфейсах. Используйте в доверенной сети. Для закрытия текущего доступа выключите Linux.")
                     }
                 }
+                if s.network == .ssh {
+                    Section {
+                        if let ip = WebAccess.privateIP(QDAddress()) {
+                            Toggle("Открывать сайт на " + ip, isOn: Binding(
+                                get: { s.webIP == ip },
+                                set: { s.webIP = $0 ? ip : nil }))
+                            if s.active && s.boundWebIP == ip {
+                                Text("http://\(ip):8081").textSelection(.enabled)
+                            }
+                        } else {
+                            Text("Нужен частный IPv4-адрес Wi-Fi")
+                        }
+                        if let saved = s.webIP, saved != QDAddress() {
+                            Button("Забыть адрес " + saved) { s.webIP = nil }
+                        }
+                    } header: { Text("Веб-доступ по Wi-Fi") } footer: {
+                        Text("HTTP 8081 → Linux 80. Доступ без шифрования для устройств в сети. В другой сети возможен тот же IP. Изменения вступят в силу при следующем запуске Linux.")
+                    }
+                }
                 if !s.active && !s.stopped {
                     Section {
                         Picker("Память Linux", selection: $s.ram) {
@@ -521,7 +580,8 @@ struct Dashboard: View {
         }
         .statusBarHidden(s.dimmed)
         .persistentSystemOverlays(s.dimmed ? .hidden : .automatic)
-        .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
+            .receive(on: DispatchQueue.main)) { _ in
             s.adjustHeat()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.proximityStateDidChangeNotification)) { _ in

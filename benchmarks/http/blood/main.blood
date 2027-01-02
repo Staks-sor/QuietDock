@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace qdbench
+
+extern service Net {
+    fn socket(domain: i32, kind: i32, proto: i32) -> i32 = "socket"
+    fn option(fd: i32, level: i32, name: i32, @ptr data: [u8], size: u32) -> i32 = "setsockopt"
+    fn bind(fd: i32, @ptr addr: [u8], size: u32) -> i32 = "bind"
+    fn listen(fd: i32, n: i32) -> i32 = "listen"
+    fn accept(fd: i32, addr: u64, size: u64) -> i32 = "accept"
+    fn read(fd: i32, mut data: [u8]) -> i64 = "read"
+    fn send(fd: i32, data: [u8], flags: i32) -> i64 = "send"
+    fn close(fd: i32) -> i32 = "close"
+}
+
+fn reply(fd: i32, data: [u8]) needs { Net } {
+    loop (off: u64 = 0) {
+        if off == data.len() { return }
+        let n = Net.send(fd, data[off..], 16384)
+        if n <= 0 { return }
+        continue(off + n.to_u64())
+    }
+}
+
+fn serve(fd: i32, mut buf: [u8]) needs { Net } {
+    loop (used: u64 = 0) {
+        if used == buf.len() { return }
+        let n = Net.read(fd, mut buf[used..])
+        if n <= 0 { return }
+        let end = used + n.to_u64()
+        if end < 4 || std.bytes.cmp(buf[end-4..end], b"\r\n\r\n") != .Equal {
+            continue(end)
+        }
+        let route = b"GET /health HTTP/1.1\r\n"
+        if std.bytes.common_prefix_len(buf[..end], route) == route.len() {
+            reply(fd, b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 12\r\nConnection: close\r\n\r\n{\"ok\":true}\n")
+        } else {
+            reply(fd, b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        }
+        return
+    }
+}
+
+pub fn main() {
+    provide { Net } {
+        let s = Net.socket(2, 1, 0)
+        assert s >= 0
+        assert Net.option(s, 1, 2, [1,0,0,0], 4) == 0
+        // Linux sockaddr_in for 127.0.0.1:18361.
+        assert Net.bind(s, [2,0,71,185,127,0,0,1,0,0,0,0,0,0,0,0], 16) == 0
+        assert Net.listen(s, 128) == 0
+        let buf = std.bytes.Bytes.zeroed(4096)
+        loop {
+            let client = Net.accept(s, 0, 0)
+            if client < 0 { break }
+            serve(client, mut buf.slice_mut(0, 4096))
+            let _ = Net.close(client)
+        }
+        let _ = Net.close(s)
+    }
+}

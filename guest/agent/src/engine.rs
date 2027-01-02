@@ -192,7 +192,12 @@ pub fn start_ssh(key: &str) -> Result<String> {
         f.write_all(line.as_bytes())?;
         drop(f);
         run(&["ssh-keygen", "-lf", auth], 120)?;
-        run(&["/usr/sbin/sshd", "-f", "/opt/qd/sshd_config"], 120)?;
+        if Path::new("/sys/fs/cgroup/quietdock/ssh").is_dir() {
+            run(&["sh", "-ec", "echo $$ > /sys/fs/cgroup/quietdock/ssh/cgroup.procs; exec /usr/sbin/sshd -f /opt/qd/sshd_config"], 120)?;
+        } else {
+            // Standalone --ssh-stdin smoke test outside the guest.
+            run(&["/usr/sbin/sshd", "-f", "/opt/qd/sshd_config"], 120)?;
+        }
         Ok(())
     };
     if let Err(e) = start() {
@@ -258,6 +263,7 @@ pub fn supervise(stop: Receiver<()>) {
                 "dockerd",
                 "--host=unix:///run/docker.sock",
                 "--exec-opt=native.cgroupdriver=cgroupfs",
+                "--cgroup-parent=/quietdock/docker",
                 "--storage-driver=overlay2",
                 "--log-level=warn",
                 "--log-opt=max-size=4m",

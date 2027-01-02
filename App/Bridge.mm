@@ -11,7 +11,13 @@
 #include <poll.h>
 #include <cstring>
 
-NSString *QDPrepare(void (^console)(NSString *), int ram, BOOL lan, BOOL ssh) {
+NSString *QDPrepare(void (^console)(NSString *), int ram, BOOL lan, BOOL ssh, NSString *webIP) {
+    unsetenv("QUIETDOCK_WEB_FORWARD");
+    if (ssh && webIP) {
+        NSString *web = [NSString stringWithFormat:@"tcp:%@:8081-10.0.2.15:80", webIP];
+        if (setenv("QUIETDOCK_WEB_FORWARD", web.UTF8String, 1))
+            return @"Не удалось задать веб-порт";
+    }
     if (lan || ssh) {
         const char *forward = ssh ? "tcp:0.0.0.0:2225-10.0.2.15:22" : "tcp:0.0.0.0:8080-10.0.2.15:8080";
         if (setenv("KERNARIUM_HOST_FORWARD",forward,1))

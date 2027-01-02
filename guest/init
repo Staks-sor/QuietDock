@@ -24,6 +24,11 @@ mount -t tmpfs -o mode=1777,size=96m tmpfs /tmp
 mount -t tmpfs -o mode=755,size=64m tmpfs /run
 mount -t tmpfs -o mode=755,size=24m tmpfs /var/log
 mount -t cgroup2 none /sys/fs/cgroup
+# Keep the control plane outside the common Docker and SSH CPU budget.
+cg=/sys/fs/cgroup
+mkdir -p "$cg/quietdock"/{docker,ssh}
+echo +cpu >"$cg/cgroup.subtree_control"
+echo +cpu >"$cg/quietdock/cgroup.subtree_control"
 part=/dev/ubdb1
 for i in {1..100}; do if [[ -b $part ]]; then break; fi; sleep .1; done
 [[ -b $part ]] || fail 'нет ubdb1'

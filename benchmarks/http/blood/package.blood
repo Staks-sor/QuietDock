@@ -1,0 +1,8 @@
+Package {
+    name: "qdbench"
+    version: "0.1.0"
+    entry: "qdbench.main"
+    ffi: Ffi {
+        symbols: ["socket", "setsockopt", "bind", "listen", "accept", "read", "send", "close"]
+    }
+}

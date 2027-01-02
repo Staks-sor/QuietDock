@@ -3,6 +3,7 @@ mod engine;
 mod ocr;
 #[cfg(test)]
 mod tests;
+mod thermal;
 mod vsock;
 mod watchdog;
 
@@ -68,6 +69,13 @@ fn status(task: &Task, api: impl Fn(&str) -> Result<Value>) -> Value {
 
 fn respond(req: Value) -> (Value, bool) {
     let op = req["op"].as_str().unwrap_or("");
+    if op == "budget" {
+        let reply = match thermal::apply(req["percent"].as_u64().unwrap_or(0)) {
+            Ok(()) => json!({"ok":true}),
+            Err(e) => json!({"error":e.to_string()}),
+        };
+        return (reply, false);
+    }
     let mut task = TASK.lock().unwrap();
     if op == "status" {
         return (status(&task, engine::api), false);
